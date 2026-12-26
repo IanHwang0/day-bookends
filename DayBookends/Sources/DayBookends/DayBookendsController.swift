@@ -141,6 +141,10 @@ public final class DayBookendsController: ObservableObject {
     }
 
     private func greetIfFirstUnlock() {
+        if case .listening = nightState {
+            // Listening lasts a few seconds. Look again once it is over.
+            scheduleGreetCheck(after: 2)
+        }
         greetIfFirstUnlock(now: Date(), session: ScreenLockState.snapshot(
             isOverlayShowing: isShowingOverlay || presenter.isShowing))
     }
@@ -152,6 +156,8 @@ public final class DayBookendsController: ObservableObject {
         defer {
             if !session.isLocked, session.isOnConsole, !session.isOverlayShowing { store.restStartedAt = nil }
         }
+        // A greeting now would chime into the microphone and cover the moon button.
+        if case .listening = nightState { return }
         let gate = GreetingGate(dayStartHour: settings.dayStartHour)
         guard gate.decide(
             now: now,
@@ -263,6 +269,8 @@ public final class DayBookendsController: ObservableObject {
 
     /// Shows the whole good night screen and countdown but doesn't sleep.
     public func previewNight() {
+        // A preview must never take the place of a real greeting or good night.
+        guard !isShowingOverlay, nightState != .acting else { return }
         listener.stop()
         settleTask?.cancel()
         beginGoodNight(dryRun: true)
