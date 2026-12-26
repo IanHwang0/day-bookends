@@ -62,10 +62,14 @@ final class OverlayPresenter: OverlayPresenting {
 
     private let fixedTiming: Timing?
     private let putsWindowsOnScreen: Bool
+    /// Speaks through VoiceOver; silent when it is off.
+    private let announce: @MainActor (String) -> Void
 
     /// Tests pass short timing and keep the windows off screen.
-    init(timing: Timing? = nil, putsWindowsOnScreen: Bool = true) {
+    init(timing: Timing? = nil, putsWindowsOnScreen: Bool = true,
+         announce: @escaping @MainActor (String) -> Void = OverlayPresenter.speak) {
         fixedTiming = timing
+        self.announce = announce
         self.putsWindowsOnScreen = putsWindowsOnScreen
     }
 
@@ -79,6 +83,7 @@ final class OverlayPresenter: OverlayPresenting {
         show(style: .morning, lettering: lettering, writeDuration: t.write)
 
         pendingWritten = onWritten
+        announce(lettering.text)
 
         installMonitor(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] _ in
             self?.fireWritten()
@@ -107,10 +112,13 @@ final class OverlayPresenter: OverlayPresenting {
     /// Stays up until `dismiss` is called. Esc cancels.
     func presentNight(lettering: Lettering, countdown: Int, actionLabel: String, onCancel: @escaping () -> Void) {
         let t = timing
+        // Going to bed now: the morning apps are no longer wanted.
+        pendingWritten = nil
         show(style: .night, lettering: lettering, writeDuration: OverlayPresenter.nightWriteDuration(timing: t, countdown: countdown))
         model.countdown = countdown
         model.actionLabel = actionLabel
         model.onCancel = onCancel
+        announce(Self.nightAnnouncement(text: lettering.text, countdown: countdown, actionLabel: actionLabel))
 
         installMonitor(matching: [.keyDown]) { event in
             if event.keyCode == 53 { // Esc
@@ -124,6 +132,19 @@ final class OverlayPresenter: OverlayPresenting {
             guard await OverlayPresenter.pause(t.appear) else { return }
             self?.model.isWritten = true
         }
+    }
+
+    /// How to cancel comes first: the countdown is only a few seconds long.
+    static func nightAnnouncement(text: String, countdown: Int, actionLabel: String) -> String {
+        "취소하려면 esc. \(countdown)초 뒤에 \(actionLabel). \(text)"
+    }
+
+    static func speak(_ text: String) {
+        guard NSWorkspace.shared.isVoiceOverEnabled, let app = NSApp else { return }
+        NSAccessibility.post(element: app.mainWindow ?? app as Any, notification: .announcementRequested, userInfo: [
+            .announcement: text,
+            .priority: NSAccessibilityPriorityLevel.high.rawValue,
+        ])
     }
 
     /// With a 2 or 3 second countdown the words have to be written faster, or the

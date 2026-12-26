@@ -62,6 +62,25 @@ struct PresenterTests {
         #expect(finished == 0)
     }
 
+    @Test func goodNightDuringTheMorningDropsTheMorningApps() async {
+        let presenter = makePresenter()
+        var written = 0
+        presenter.presentMorning(lettering: .empty, onWritten: { written += 1 }, onFinished: {})
+        presenter.presentNight(lettering: .empty, countdown: 3, actionLabel: "", onCancel: {})
+        await pause(0.15)
+        presenter.closeNow()
+        #expect(written == 0)
+    }
+
+    @Test func voiceOverHearsHowToCancelFirst() {
+        var spoken: [String] = []
+        let presenter = OverlayPresenter(timing: .init(), putsWindowsOnScreen: false) { spoken.append($0) }
+        presenter.presentNight(lettering: .empty, countdown: 4, actionLabel: "잠들어요", onCancel: {})
+        presenter.closeNow()
+        #expect(spoken.count == 1)
+        #expect(spoken.first?.hasPrefix("취소하려면 esc. 4초 뒤에 잠들어요") == true)
+    }
+
     @Test func screenChangeKeepsOneWindowPerScreen() {
         let presenter = makePresenter()
         presenter.presentNight(lettering: .empty, countdown: 3, actionLabel: "", onCancel: {})
