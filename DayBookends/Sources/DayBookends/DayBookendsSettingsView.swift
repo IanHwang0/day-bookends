@@ -24,7 +24,7 @@ public struct DayBookendsSettingsView: View {
                 Toggle("하루 첫 잠금 해제 때 인사하기", isOn: $settings.morningEnabled)
                 Toggle("오후·저녁엔 시간에 맞게 인사하기", isOn: $settings.timeAwareGreeting)
                 Stepper(value: $settings.dayStartHour, in: 0...12) {
-                    Text("하루가 시작되는 시각: 오전 \(settings.dayStartHour)시")
+                    Text("하루가 시작되는 시각: \(Self.hourLabel(settings.dayStartHour))")
                 }
                 Toggle("차임 소리", isOn: $settings.chimeEnabled)
                 if settings.chimeEnabled {
@@ -38,7 +38,7 @@ public struct DayBookendsSettingsView: View {
             } header: {
                 Text("아침 인사")
             } footer: {
-                Text("\(settings.dayStartHour)시 전에 잠금을 풀면 전날로 쳐요. 아무 키나 누르면 바로 넘어가요.")
+                Text(Self.dayStartNote(settings.dayStartHour))
             }
 
             Section {
@@ -115,9 +115,14 @@ public struct DayBookendsSettingsView: View {
             Section {
                 Toggle("로그인할 때 자동으로 켜기", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in
+                        // Also runs when a failure below flips the switch back.
+                        // Without this check that second run hides the real error.
+                        guard enabled != LaunchAtLogin.isEnabled else { return }
                         do {
                             try LaunchAtLogin.setEnabled(enabled)
-                            loginError = nil
+                            loginError = enabled && !LaunchAtLogin.isEnabled
+                                ? "시스템 설정 > 일반 > 로그인 항목에서 허용해 주세요."
+                                : nil
                         } catch {
                             loginError = error.localizedDescription
                             launchAtLogin = LaunchAtLogin.isEnabled
@@ -132,6 +137,19 @@ public struct DayBookendsSettingsView: View {
         }
         .formStyle(.grouped)
         .frame(minWidth: 460, minHeight: 560)
+    }
+
+    static func hourLabel(_ hour: Int) -> String {
+        switch hour {
+        case 0: return "자정"
+        case 12: return "낮 12시"
+        default: return "오전 \(hour)시"
+        }
+    }
+
+    static func dayStartNote(_ hour: Int) -> String {
+        let skip = "아무 키나 누르면 바로 넘어가요."
+        return hour == 0 ? skip : "\(hourLabel(hour)) 전에 잠금을 풀면 전날로 쳐요. " + skip
     }
 
     private func addKeyword() {

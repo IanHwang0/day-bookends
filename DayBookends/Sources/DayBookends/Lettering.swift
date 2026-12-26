@@ -33,7 +33,7 @@ enum LetteringLibrary {
 
 enum SVGLettering {
     static func load(named name: String, text: String) -> Lettering? {
-        guard let url = Bundle.module.url(forResource: name, withExtension: "svg"),
+        guard let url = ResourceFiles.url(name, "svg"),
               let source = try? String(contentsOf: url, encoding: .utf8),
               let document = try? SVGDocument.parse(source),
               !document.isPlaceholder,

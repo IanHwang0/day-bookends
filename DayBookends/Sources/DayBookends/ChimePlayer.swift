@@ -7,7 +7,7 @@ final class ChimePlayer {
     private var player: AVAudioPlayer?
 
     func play(volume: Double) {
-        guard let url = Bundle.module.url(forResource: "Chime", withExtension: "wav") else { return }
+        guard let url = ResourceFiles.url("Chime", "wav") else { return }
         do {
             let player = try AVAudioPlayer(contentsOf: url)
             player.volume = Float(min(max(volume, 0), 1))

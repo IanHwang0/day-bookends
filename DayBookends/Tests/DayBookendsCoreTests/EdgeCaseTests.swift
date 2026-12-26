@@ -149,9 +149,7 @@ import Testing
         memory.lastGoodNightAt = when
         #expect(memory.lastGoodNightAt == when)
 
-        let suite = "dayBookends.tests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = MemoryDefaults()
         let store = UserDefaultsGreetingStore(defaults: defaults)
         store.lastGoodNightAt = when
         #expect(UserDefaultsGreetingStore(defaults: defaults).lastGoodNightAt == when)

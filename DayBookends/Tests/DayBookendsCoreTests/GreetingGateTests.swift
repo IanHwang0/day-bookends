@@ -69,9 +69,7 @@ import Testing
     }
 
     @Test func userDefaultsStoreRoundTripAndClear() {
-        let suite = "dayBookends.tests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = MemoryDefaults()
         let store = UserDefaultsGreetingStore(defaults: defaults)
         store.lastGreetingDayKey = "2026-12-27"
         #expect(UserDefaultsGreetingStore(defaults: defaults).lastGreetingDayKey == "2026-12-27")

@@ -107,7 +107,7 @@ final class OverlayPresenter: OverlayPresenting {
     /// Stays up until `dismiss` is called. Esc cancels.
     func presentNight(lettering: Lettering, countdown: Int, actionLabel: String, onCancel: @escaping () -> Void) {
         let t = timing
-        show(style: .night, lettering: lettering, writeDuration: t.write * 0.85)
+        show(style: .night, lettering: lettering, writeDuration: OverlayPresenter.nightWriteDuration(timing: t, countdown: countdown))
         model.countdown = countdown
         model.actionLabel = actionLabel
         model.onCancel = onCancel
@@ -124,6 +124,13 @@ final class OverlayPresenter: OverlayPresenting {
             guard await OverlayPresenter.pause(t.appear) else { return }
             self?.model.isWritten = true
         }
+    }
+
+    /// With a 2 or 3 second countdown the words have to be written faster, or the
+    /// screen leaves in the middle of "good night".
+    static func nightWriteDuration(timing: Timing, countdown: Int) -> Double {
+        let available = Double(countdown) - timing.appear - 0.3
+        return min(timing.write * 0.85, max(available, 0.5))
     }
 
     func updateCountdown(_ seconds: Int) {
