@@ -147,11 +147,15 @@ let external = ScreenShape(frame: CGRect(x: 1710, y: 0, width: 1920, height: 108
 @Suite struct ModuleAndSettingsTests {
     @Test func nightStatesBecomeDemands() {
         let demand = DayBookendsModule.demand
-        #expect(demand(.idle, false) == .none)
-        #expect(demand(.listening(transcript: ""), false) == .hold)
-        #expect(demand(.confirming(secondsLeft: 3), false) == .hide)
-        #expect(demand(.failed("x"), false) == .attention)
-        #expect(demand(.idle, true) == .hide)
+        #expect(demand(.idle, false, false) == .none)
+        #expect(demand(.listening(transcript: ""), false, false) == .hold)
+        #expect(demand(.confirming(secondsLeft: 3), false, false) == .hide)
+        #expect(demand(.failed("x"), false, false) == .attention)
+        #expect(demand(.idle, true, false) == .hide)
+        // Bedtime opens the notch but never covers a greeting.
+        #expect(demand(.idle, false, true) == .attention)
+        #expect(demand(.acting, false, true) == .none)
+        #expect(demand(.idle, true, true) == .hide)
     }
 
     @Test func dateIsKorean() {
@@ -182,13 +186,15 @@ let external = ScreenShape(frame: CGRect(x: 1710, y: 0, width: 1920, height: 108
     @Test(arguments: [macBook, external]) func pictures(shape: ScreenShape) throws {
         guard let folder = ProcessInfo.processInfo.environment["NOTCH_SNAPSHOTS"] else { return }
         let model = NotchViewModel(layout: NotchLayout(screen: shape))
-        let card = AnyView(DayBookendsCard(controller: .shared))
+        let shared = DayBookendsController.shared
+        let card = AnyView(DayBookendsCard(controller: shared, bedtime: shared.bedtime))
+        let bedtime = AnyView(DayBookendsCard(controller: shared, bedtime: shared.bedtime, forcesBedtime: true))
         for stage in NotchStage.allCases {
             for active in [false, true] {
                 model.stage = stage
                 model.isActive = active
                 // Not cacheDisplay: it draws small tinted symbols in white.
-                let renderer = ImageRenderer(content: NotchView(model: model, cards: [card], onClick: {})
+                let renderer = ImageRenderer(content: NotchView(model: model, cards: [active && stage == .expanded ? bedtime : card], onClick: {})
                     .frame(width: 520, height: 170).background(Color(white: 0.55)))
                 renderer.scale = 2
                 let image = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))

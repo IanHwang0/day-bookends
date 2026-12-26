@@ -13,14 +13,17 @@ public final class DayBookendsModule: NotchModule {
     }
 
     public var demand: NotchDemand {
-        Self.demand(night: controller.nightState, isShowingOverlay: controller.isShowingOverlay)
+        Self.demand(night: controller.nightState, isShowingOverlay: controller.isShowingOverlay,
+                    isBedtime: controller.bedtime.isDue)
     }
 
-    nonisolated static func demand(night: DayBookendsController.NightState, isShowingOverlay: Bool) -> NotchDemand {
+    nonisolated static func demand(night: DayBookendsController.NightState, isShowingOverlay: Bool,
+                                   isBedtime: Bool = false) -> NotchDemand {
         if isShowingOverlay { return .hide }
         switch night {
-        case .idle, .acting: return .none
-        case .listening: return .hold
+        case .idle: return isBedtime ? .attention : .none
+        case .acting: return .none
+        case .listening: return isBedtime ? .attention : .hold
         case .confirming: return .hide
         case .failed: return .attention
         }
@@ -33,10 +36,10 @@ public final class DayBookendsModule: NotchModule {
 
     public var changes: AnyPublisher<Void, Never> {
         // @Published sends before the value is stored, so hop to the next turn.
-        controller.objectWillChange.receive(on: RunLoop.main).map { _ in }.eraseToAnyPublisher()
+        controller.objectWillChange.merge(with: controller.bedtime.objectWillChange).receive(on: RunLoop.main).map { _ in }.eraseToAnyPublisher()
     }
 
-    public func makeCard() -> AnyView { AnyView(DayBookendsCard(controller: controller)) }
+    public func makeCard() -> AnyView { AnyView(DayBookendsCard(controller: controller, bedtime: controller.bedtime)) }
 
     public func makeMenuItems() -> [NotchMenuItem] {
         [
@@ -48,19 +51,32 @@ public final class DayBookendsModule: NotchModule {
 
 struct DayBookendsCard: View {
     @ObservedObject var controller: DayBookendsController
+    @ObservedObject var bedtime: BedtimeReminder
     var now = Date()
+    /// For pictures in tests.
+    var forcesBedtime = false
+
+    private var asksForBed: Bool { (bedtime.isDue || forcesBedtime) && controller.nightState == .idle }
 
     var body: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(Self.dateText(now))
+                Text(asksForBed ? "잘 시간이에요" : Self.dateText(now))
                     .font(.system(size: 15, weight: .semibold))
                     .monospacedDigit()
-                Text(Self.status(controller.nightState))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.65))
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                if asksForBed {
+                    HStack(spacing: 6) {
+                        choice("\(BedtimeReminder.snoozeMinutes)분 뒤에") { bedtime.snooze() }
+                        choice("오늘은 그만") { bedtime.skipTonight() }
+                    }
+                    .padding(.top, 2)
+                } else {
+                    Text(Self.status(controller.nightState))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white.opacity(0.65))
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 0)
             MoonButton(controller: controller, showsCaption: false)
@@ -68,6 +84,18 @@ struct DayBookendsCard: View {
                 .padding(.trailing, 6)
         }
         .foregroundStyle(.white)
+    }
+
+    private func choice(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(.white.opacity(0.14), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     nonisolated static func dateText(_ date: Date, format pattern: String = "M월 d일 EEEE",

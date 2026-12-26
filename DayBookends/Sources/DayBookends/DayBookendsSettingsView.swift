@@ -69,6 +69,10 @@ public struct DayBookendsSettingsView: View {
             }
 
             Section {
+                Toggle("잘 시간에 노치로 알려 주기", isOn: $settings.bedtimeEnabled)
+                if settings.bedtimeEnabled {
+                    DatePicker("잘 시간", selection: bedtimeDate, displayedComponents: .hourAndMinute)
+                }
                 Picker("잘 자 뒤에", selection: $settings.nightAction) {
                     ForEach(NightAction.allCases) { action in
                         Text(action.title).tag(action)
@@ -137,6 +141,20 @@ public struct DayBookendsSettingsView: View {
         }
         .formStyle(.grouped)
         .frame(minWidth: 460, minHeight: 560)
+    }
+
+    private var bedtimeDate: Binding<Date> {
+        Binding(get: { Self.date(minute: settings.bedtimeMinute) },
+                set: { settings.bedtimeMinute = Self.minute(of: $0) })
+    }
+
+    /// A fixed winter day, so no clock change can shift the picker.
+    static func date(minute: Int, calendar: Calendar = .current) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 1, day: 15, hour: minute / 60, minute: minute % 60)) ?? Date()
+    }
+
+    static func minute(of date: Date, calendar: Calendar = .current) -> Int {
+        calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
     }
 
     static func hourLabel(_ hour: Int) -> String {

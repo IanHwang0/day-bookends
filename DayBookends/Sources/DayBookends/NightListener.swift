@@ -22,6 +22,7 @@ final class NightListener: NightListening {
         case onDeviceUnsupported(String)
         case audio(String)
         case noMicrophone
+        case recognition(String)
 
         var errorDescription: String? {
             switch self {
@@ -39,6 +40,8 @@ final class NightListener: NightListening {
                 return "마이크를 시작하지 못했어요. \(detail)"
             case .noMicrophone:
                 return "연결된 마이크가 없어요. 마이크나 이어폰을 연결해 주세요."
+            case .recognition(let detail):
+                return "음성을 알아듣는 중에 문제가 생겼어요. \(detail)"
             }
         }
     }
@@ -158,11 +161,11 @@ final class NightListener: NightListening {
         let session = self.session
         recognitionTask = recognizer.recognitionTask(
             with: request,
-            resultHandler: NightListener.makeResultHandler { [weak self] text, isDone in
+            resultHandler: NightListener.makeResultHandler { [weak self] text, isDone, problem in
                 Task { @MainActor in
                     guard let self, self.isListening, self.session == session else { return }
                     if let text, !text.isEmpty { self.onTranscript?(text) }
-                    if isDone { self.finish(nil, session: session) }
+                    if isDone { self.finish(problem, session: session) }
                 }
             })
     }
@@ -175,11 +178,20 @@ final class NightListener: NightListening {
     }
 
     private nonisolated static func makeResultHandler(
-        _ deliver: @escaping @Sendable (String?, Bool) -> Void
+        _ deliver: @escaping @Sendable (String?, Bool, ListenError?) -> Void
     ) -> (SFSpeechRecognitionResult?, Error?) -> Void {
         { result, error in
-            deliver(result?.bestTranscription.formattedString, error != nil || (result?.isFinal ?? false))
+            deliver(result?.bestTranscription.formattedString, error != nil || (result?.isFinal ?? false),
+                    error.flatMap(problem(from:)))
         }
+    }
+
+    /// Nil for "heard nothing", which is an ordinary ending and not a fault.
+    nonisolated static func problem(from error: Error) -> ListenError? {
+        let error = error as NSError
+        // Speech has no public constants for these: 1110 no speech, 203 empty result.
+        if error.domain == "kAFAssistantErrorDomain", [1110, 203].contains(error.code) { return nil }
+        return .recognition(error.localizedDescription)
     }
 
     private nonisolated static func requestSpeechAuthorization() async -> Bool {

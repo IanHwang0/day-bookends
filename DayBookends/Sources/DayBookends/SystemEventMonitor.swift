@@ -15,6 +15,8 @@ final class SystemEventMonitor {
         case willSleep
         case sessionResignedActive
         case screensChanged
+        /// The clock or the time zone was changed.
+        case clockChanged
     }
 
     var onEvent: ((Event) -> Void)?
@@ -50,6 +52,11 @@ final class SystemEventMonitor {
         ) { [weak self] _ in
             Task { @MainActor in self?.onEvent?(.screensChanged) }
         }))
+        for name in [Notification.Name.NSSystemClockDidChange, .NSSystemTimeZoneDidChange] {
+            otherTokens.append((center, center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.onEvent?(.clockChanged) }
+            }))
+        }
     }
 
     func stop() {

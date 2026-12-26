@@ -26,6 +26,8 @@ public final class DayBookendsController: ObservableObject {
     @Published public private(set) var isShowingOverlay = false
 
     public let settings: DayBookendsSettings
+    /// "Time for bed", shown by the notch app.
+    public let bedtime: BedtimeReminder
     private let store: GreetingStore
     private let monitor = SystemEventMonitor()
     private let presenter: OverlayPresenting
@@ -52,6 +54,7 @@ public final class DayBookendsController: ObservableObject {
          listener: NightListening, power: PowerPerforming, countdownTick: TimeInterval = 1) {
         self.settings = settings
         self.store = store
+        bedtime = BedtimeReminder(settings: settings, store: store)
         self.presenter = presenter
         self.listener = listener
         self.power = power
@@ -66,12 +69,14 @@ public final class DayBookendsController: ObservableObject {
         started = true
         monitor.onEvent = { [weak self] event in self?.handle(event) }
         monitor.start()
+        bedtime.start()
         // The app usually starts at login, which is itself the first unlock.
         scheduleGreetCheck(after: 1.5)
     }
 
     public func stop() {
         monitor.stop()
+        bedtime.stop()
         pendingGreetTask?.cancel()
         abortForAway()
         started = false
@@ -83,9 +88,11 @@ public final class DayBookendsController: ObservableObject {
             // A short delay lets the desktop finish drawing and lets the unlock,
             // display wake and session events that arrive together collapse into one.
             scheduleGreetCheck(after: 0.4)
+            bedtime.refresh()
         case .screensDidWake:
             // Macs set to never lock post no unlock event, so check after display wake.
             scheduleGreetCheck(after: 1.5)
+            bedtime.refresh()
         case .willSleep, .sessionResignedActive:
             // The owner is leaving. Never let a countdown resume on the next wake,
             // and never leave the microphone or an overlay up.
@@ -93,6 +100,8 @@ public final class DayBookendsController: ObservableObject {
             abortForAway()
         case .screensChanged:
             presenter.screensChanged()
+        case .clockChanged:
+            bedtime.refresh()
         }
     }
 
@@ -118,9 +127,9 @@ public final class DayBookendsController: ObservableObject {
 
     // MARK: Morning
 
-    /// Plays the greeting now, without touching "already greeted today".
+    /// Plays the greeting now, without opening apps or touching "already greeted today".
     public func previewMorning() {
-        showMorning(at: Date())
+        showMorning(at: Date(), opensApps: false)
     }
 
     /// Clears "already greeted today" and the rest time after good night, for
@@ -146,7 +155,7 @@ public final class DayBookendsController: ObservableObject {
         showMorning(at: now)
     }
 
-    private func showMorning(at date: Date) {
+    private func showMorning(at date: Date, opensApps: Bool = true) {
         guard !isShowingOverlay else { return }
         isShowingOverlay = true
         let hour = Calendar.current.component(.hour, from: date)
@@ -154,7 +163,7 @@ public final class DayBookendsController: ObservableObject {
         if settings.chimeEnabled {
             chime.play(volume: settings.chimeVolume)
         }
-        let apps = settings.appsToLaunch
+        let apps = opensApps ? settings.appsToLaunch : []
         presenter.presentMorning(
             lettering: LetteringLibrary.firstUnlock(text: text),
             onWritten: { AppLauncher.openMorningApps(apps) },
@@ -197,11 +206,11 @@ public final class DayBookendsController: ObservableObject {
             onFinish: { [weak self] error in
                 guard let self, case .listening(let last) = self.nightState else { return }
                 self.settleTask?.cancel()
-                if let error {
-                    self.fail(error.localizedDescription)
-                } else if matcher.matches(last) {
+                if matcher.matches(last) {
                     // Recognition ended right after a match: no need to wait more.
                     self.beginGoodNight(dryRun: dryRun)
+                } else if let error {
+                    self.fail(error.localizedDescription)
                 } else {
                     self.fail("잘 거라는 말을 듣지 못했어요. 다시 눌러 주세요.")
                 }
@@ -305,12 +314,14 @@ public final class DayBookendsController: ObservableObject {
             }
             // Recorded before acting: the next wake within a few hours is not a morning.
             self.store.lastGoodNightAt = Date()
+            self.bedtime.refresh()
             Task {
                 do {
                     try await self.power.perform(action)
                     if self.nightRun == run { self.nightState = .idle }
                 } catch {
                     self.store.lastGoodNightAt = nil
+                    self.bedtime.refresh()
                     if self.nightRun == run { self.fail(error.localizedDescription) }
                 }
             }

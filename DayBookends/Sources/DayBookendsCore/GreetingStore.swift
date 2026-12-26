@@ -5,11 +5,14 @@ public protocol GreetingStore: AnyObject {
     var lastGreetingDayKey: String? { get set }
     /// When the owner last finished a real (not preview) good night.
     var lastGoodNightAt: Date? { get set }
+    /// The bedtime whose reminder is already dealt with.
+    var handledBedtime: Date? { get set }
 }
 
 public final class UserDefaultsGreetingStore: GreetingStore {
     public static let defaultKey = "dayBookends.lastGreetingDayKey"
     public static let goodNightKey = "dayBookends.lastGoodNightAt"
+    public static let handledBedtimeKey = "dayBookends.handledBedtime"
 
     private let defaults: UserDefaults
     private let key: String
@@ -21,13 +24,16 @@ public final class UserDefaultsGreetingStore: GreetingStore {
 
     public var lastGoodNightAt: Date? {
         get { defaults.object(forKey: Self.goodNightKey) as? Date }
-        set {
-            if let newValue {
-                defaults.set(newValue, forKey: Self.goodNightKey)
-            } else {
-                defaults.removeObject(forKey: Self.goodNightKey)
-            }
-        }
+        set { save(newValue, Self.goodNightKey) }
+    }
+
+    public var handledBedtime: Date? {
+        get { defaults.object(forKey: Self.handledBedtimeKey) as? Date }
+        set { save(newValue, Self.handledBedtimeKey) }
+    }
+
+    private func save(_ date: Date?, _ key: String) {
+        if let date { defaults.set(date, forKey: key) } else { defaults.removeObject(forKey: key) }
     }
 
     public var lastGreetingDayKey: String? {
@@ -46,6 +52,7 @@ public final class UserDefaultsGreetingStore: GreetingStore {
 public final class InMemoryGreetingStore: GreetingStore {
     public var lastGreetingDayKey: String?
     public var lastGoodNightAt: Date?
+    public var handledBedtime: Date?
     public init(lastGreetingDayKey: String? = nil, lastGoodNightAt: Date? = nil) {
         self.lastGreetingDayKey = lastGreetingDayKey
         self.lastGoodNightAt = lastGoodNightAt

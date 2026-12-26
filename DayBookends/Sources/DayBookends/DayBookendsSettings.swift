@@ -18,6 +18,8 @@ public final class DayBookendsSettings: ObservableObject {
         static let extraKeywords = "dayBookends.extraKeywords"
         static let listeningLocaleID = "dayBookends.listeningLocaleID"
         static let confirmSeconds = "dayBookends.confirmSeconds"
+        static let bedtimeEnabled = "dayBookends.bedtimeEnabled"
+        static let bedtimeMinute = "dayBookends.bedtimeMinute"
     }
 
     private let defaults: UserDefaults
@@ -39,6 +41,10 @@ public final class DayBookendsSettings: ObservableObject {
     @Published public var listeningLocaleID: String { didSet { defaults.set(listeningLocaleID, forKey: Keys.listeningLocaleID) } }
     /// Seconds the Cancel button stays up before the night action runs.
     @Published public var confirmSeconds: Int { didSet { defaults.set(confirmSeconds, forKey: Keys.confirmSeconds) } }
+    /// Off until the owner picks a bedtime.
+    @Published public var bedtimeEnabled: Bool { didSet { defaults.set(bedtimeEnabled, forKey: Keys.bedtimeEnabled) } }
+    /// Minutes after midnight.
+    @Published public var bedtimeMinute: Int { didSet { defaults.set(bedtimeMinute, forKey: Keys.bedtimeMinute) } }
 
     public init(defaults: UserDefaults) {
         self.defaults = defaults
@@ -53,6 +59,8 @@ public final class DayBookendsSettings: ObservableObject {
         let systemIsKorean = Locale.preferredLanguages.first?.hasPrefix("ko") ?? false
         listeningLocaleID = defaults.string(forKey: Keys.listeningLocaleID) ?? (systemIsKorean ? "ko-KR" : "en-US")
         confirmSeconds = defaults.object(forKey: Keys.confirmSeconds) as? Int ?? 4
+        bedtimeEnabled = defaults.object(forKey: Keys.bedtimeEnabled) as? Bool ?? false
+        bedtimeMinute = defaults.object(forKey: Keys.bedtimeMinute) as? Int ?? 23 * 60 + 30
     }
 
     public var matcher: SleepIntentMatcher {
