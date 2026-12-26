@@ -113,11 +113,13 @@ public final class DayBookendsController: ObservableObject {
             // The owner is leaving. Never let a countdown resume on the next wake,
             // and never leave the microphone or an overlay up.
             pendingGreetTask?.cancel()
+            bedtime.ownerLeft()
             abortForAway()
         case .screenLocked:
             // Never listen behind the lock screen. A countdown goes on: the owner
             // has already said good night, and locking first fits that.
             pendingGreetTask?.cancel()
+            bedtime.ownerLeft()
             // A greeting must not play to a locked screen either.
             if case .listening = nightState { abortForAway() } else if unseenGreeting != nil { abortForAway() }
         case .screensChanged:
@@ -174,6 +176,8 @@ public final class DayBookendsController: ObservableObject {
     }
 
     private func greetIfFirstUnlock() {
+        // The lock state may lag behind the unlock event, so ask again by now.
+        bedtime.refresh()
         if case .listening = nightState {
             // Listening lasts a few seconds. Look again once it is over.
             scheduleGreetCheck(after: 2)

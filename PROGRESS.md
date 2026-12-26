@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 143 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 146 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds; the Round 20 build ran 45 s the same way. Hovering and clicking on the real screen is not checked yet.
 - **In progress:** Improvement rounds on good morning / good night.
 - **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
@@ -40,3 +40,5 @@
 - 2026-12-27: Round 24: if the Mac sleeps, locks or switches user before the good morning words are written, the greeting (and the rest note) comes back at the next unlock instead of being lost for the day. A greeting already written, or replaced by good night, does not come back. Morning apps open at the interruption and again, if not running, at the second greeting. Reproduced first, then fixed; simulated events only.
 - 2026-12-27: Round 25: with the day set to start at 1, 2 or 3 AM, a first unlock after that hour says "good morning", not "good evening".
 - 2026-12-27: Round 26: probed the phrase matcher with about 70 everyday sentences. Now heard: "잘께", "잘꺼야", "자겠습니다", "굿밤", "꿈나라로", "sleeping now", "nighty night", "hit the hay". No longer mistaken for good night: questions ("언제 잘 거야"), requests ("취침 모드 꺼 줘") and talk about sleep. "자자" alone stays unheard, because "자, 자, 시작하자" sounds the same. Text only, not real speech.
+- 2026-12-27: Launched the Round 26 notch app build for 48 s with --no-greetings: no crash or console output, 0.01 s CPU over 40 idle s. Stopped afterwards.
+- 2026-12-27: Round 27: the bedtime reminder no longer uses up its three showings on a locked Mac; it waits and shows after unlocking. Leaving while it is up does not count as unanswered. Showings left unanswered one night no longer reduce the next night's (reproduced first). Simulated clock and lock state only.

@@ -57,7 +57,7 @@ private func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
 
 @MainActor
 @Suite struct BedtimeReminderTests {
-    final class Clock { var now = at(27, 23, 0); var wake: Date? }
+    final class Clock { var now = at(27, 23, 0); var wake: Date?; var isAway = false }
     let clock = Clock()
     let settings = DayBookendsSettings(defaults: MemoryDefaults())
     let store = InMemoryGreetingStore()
@@ -65,11 +65,51 @@ private func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
 
     init() {
         settings.bedtimeEnabled = true
+        settings.bedtimeMinute = 23 * 60 + 30
         reminder = BedtimeReminder(settings: settings, store: store, now: { [clock] in clock.now }, calendar: { seoul },
+                                   isAway: { [clock] in clock.isAway },
                                    wakeAt: { [clock] date, _ in clock.wake = date })
     }
 
     func go(to date: Date) { clock.now = date; reminder.refresh() }
+
+    @Test func eachNightGetsAllItsReminders() {
+        reminder.start()
+        go(to: at(27, 23, 30))
+        #expect(reminder.isDue)
+        go(to: at(27, 23, 31)) // Unanswered once, then good night.
+        store.lastGoodNightAt = at(27, 23, 35)
+        go(to: at(27, 23, 41))
+        // The next night still shows three times.
+        for minute in [30, 41, 52] {
+            go(to: at(28, 23, minute))
+            #expect(reminder.isDue, "23:\(minute)")
+            go(to: at(28, 23, minute + 1))
+            #expect(!reminder.isDue)
+        }
+    }
+
+    @Test func aLockedMacSavesTheReminder() {
+        reminder.start()
+        clock.isAway = true
+        for minute in [30, 41, 52] {
+            go(to: at(27, 23, minute))
+            #expect(!reminder.isDue)
+        }
+        #expect(clock.wake == at(28, 2, 30))
+        clock.isAway = false
+        go(to: at(28, 0, 15))
+        #expect(reminder.isDue)
+    }
+
+    @Test func leavingWhileItIsUpDoesNotCount() {
+        reminder.start()
+        go(to: at(27, 23, 30))
+        reminder.ownerLeft()
+        #expect(!reminder.isDue)
+        go(to: at(27, 23, 50))
+        #expect(reminder.isDue)
+    }
 
     @Test func offByDefault() {
         #expect(!DayBookendsSettings(defaults: MemoryDefaults()).bedtimeEnabled)
