@@ -52,21 +52,30 @@ public final class DayBookendsModule: NotchModule {
 struct DayBookendsCard: View {
     @ObservedObject var controller: DayBookendsController
     @ObservedObject var bedtime: BedtimeReminder
-    var now = Date()
+    /// Read on every draw: the card is made once at launch and can live for days.
+    var now: () -> Date = { Date() }
     /// For pictures in tests.
     var forcesBedtime = false
     var forcedState: DayBookendsController.NightState?
 
     private var state: DayBookendsController.NightState { forcedState ?? controller.nightState }
 
+    private var isListening: Bool {
+        if case .listening = state { return true }
+        return false
+    }
+
     private var asksForBed: Bool { (bedtime.isDue || forcesBedtime) && state == .idle }
 
     var body: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(asksForBed ? "잘 시간이에요" : Self.dateText(now))
-                    .font(.system(size: 15, weight: .semibold))
-                    .monospacedDigit()
+                // Redraws once a minute, and only while the card is open.
+                TimelineView(.everyMinute) { _ in
+                    Text(asksForBed ? "잘 시간이에요" : Self.dateText(now()))
+                        .font(.system(size: 15, weight: .semibold))
+                        .monospacedDigit()
+                }
                 if asksForBed {
                     HStack(spacing: 6) {
                         choice("\(BedtimeReminder.snoozeMinutes)분 뒤에") { bedtime.snooze() }
@@ -74,10 +83,12 @@ struct DayBookendsCard: View {
                     }
                     .padding(.top, 2)
                 } else {
-                    Text(Self.status(state))
+                    Text(Self.status(state, localeID: controller.settings.listeningLocaleID))
                         .font(.system(size: 12))
                         .foregroundStyle(.white.opacity(0.65))
                         .lineLimit(3)
+                        // While listening, the newest words matter most.
+                        .truncationMode(isListening ? .head : .tail)
                         .minimumScaleFactor(0.85)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -111,9 +122,9 @@ struct DayBookendsCard: View {
         return format.string(from: date)
     }
 
-    nonisolated static func status(_ state: DayBookendsController.NightState) -> String {
+    nonisolated static func status(_ state: DayBookendsController.NightState, localeID: String) -> String {
         switch state {
-        case .idle: return "달을 누르고 \"잘게\"라고 말해 주세요"
+        case .idle: return "달을 누르고 \"\(localeID.hasPrefix("en") ? "good night" : "잘게")\"라고 말해 주세요"
         case .listening(let transcript): return transcript.isEmpty ? "듣고 있어요…" : transcript
         case .confirming(let seconds): return "\(seconds)초 뒤에 잘 자요"
         case .acting: return "잘 자요"
