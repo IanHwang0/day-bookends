@@ -48,7 +48,10 @@ public struct BedtimePlan: Sendable {
         if let lastGoodNightAt, lastGoodNightAt <= now, lastGoodNightAt >= bedtime.addingTimeInterval(-window) {
             return .wait(until: next)
         }
-        if let snoozedUntil, snoozedUntil > now, snoozedUntil < end { return .wait(until: snoozedUntil) }
+        // Snoozes last minutes. One hours ahead was left behind by a clock change.
+        if let snoozedUntil, snoozedUntil > now, snoozedUntil < now.addingTimeInterval(60 * 60) {
+            return .wait(until: snoozedUntil < end ? snoozedUntil : next)
+        }
         return .show(until: end)
     }
 }
