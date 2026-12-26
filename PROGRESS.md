@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 160 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (33 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 162 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (33 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds; the Round 20 build ran 45 s the same way. Hovering and clicking on the real screen is not checked yet.
 - **In progress:** Improvement rounds on good morning / good night.
 - **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
@@ -49,3 +49,4 @@
 - 2026-12-27: Round 32: talk about someone else sleeping ("아기가 잘 자", "엄마는 자러 갔어") or sleep as a topic ("sleep timer") no longer starts good night; a few more English phrases do. Text only, not a real voice.
 - 2026-12-27: Round 33: "자자" and "night" start good night when they are all that was said, not inside a longer sentence. Text only, not a real voice.
 - 2026-12-27: Round 34: "5 more minutes" on the bedtime reminder did nothing in the last minutes of its three-hour window (and an unanswered reminder stayed up in the last ten); it now closes until tomorrow. Tested with fixed dates, not at a real bedtime.
+- 2026-12-27: Round 35: speech recognition messages name the language ("한국어") instead of its code ("ko-KR").

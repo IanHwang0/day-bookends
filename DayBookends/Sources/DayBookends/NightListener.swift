@@ -34,9 +34,9 @@ final class NightListener: NightListening {
             case .microphoneDenied:
                 return "마이크가 꺼져 있어요. 시스템 설정 > 개인정보 보호 및 보안 > 마이크에서 켜 주세요."
             case .recognizerUnavailable(let id):
-                return "\(id) 음성 인식을 지금 쓸 수 없어요."
+                return "\(Self.languageName(id)) 음성 인식을 지금 쓸 수 없어요."
             case .onDeviceUnsupported(let id):
-                return "\(id)는 이 맥에서 기기 내 인식을 지원하지 않아요. 설정에서 다른 언어를 골라 주세요."
+                return "\(Self.languageName(id))는 이 맥에서 기기 내 인식을 지원하지 않아요. 설정에서 다른 언어를 골라 주세요."
             case .audio(let detail):
                 return "마이크를 시작하지 못했어요. \(detail)"
             case .noMicrophone:
@@ -46,6 +46,12 @@ final class NightListener: NightListening {
             case .recognition(let detail):
                 return "음성을 알아듣는 중에 문제가 생겼어요. \(detail)"
             }
+        }
+
+        /// "ko-KR" means nothing to most people; "한국어" does.
+        private static func languageName(_ id: String) -> String {
+            guard let code = Locale(identifier: id).language.languageCode?.identifier else { return id }
+            return Locale(identifier: "ko").localizedString(forLanguageCode: code) ?? id
         }
     }
 
