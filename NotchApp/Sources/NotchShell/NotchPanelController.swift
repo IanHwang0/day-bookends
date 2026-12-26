@@ -200,6 +200,9 @@ final class NotchPanelController: NSObject, NSMenuDelegate {
         let inside = shape.contains(pointerLocation())
         let now = clock()
         machine.pointer(inside: inside, at: now)
+        // A slow resize can run past the next deadline. Without this the window
+        // would stay at the old size, with no wake-up left to correct it.
+        apply()
         scheduleWake()
     }
 }

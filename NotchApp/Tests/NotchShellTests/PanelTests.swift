@@ -71,6 +71,25 @@ let external = ScreenShape(frame: CGRect(x: 1710, y: 0, width: 1920, height: 108
         #expect(panel.model.stage == .expanded)
     }
 
+    /// The deadline to open can pass while the window is still being resized.
+    @Test func aSlowResizeDoesNotLeaveItHalfOpen() {
+        let world = World()
+        world.pointer = CGPoint(x: 855, y: 1100)
+        var delays: [TimeInterval] = []
+        let panel = NotchPanelController(shape: macBook, timing: HoverTiming(), cards: [], makeMenu: { NSMenu() },
+                                         clock: {
+                                             if !delays.isEmpty { world.now += delays.removeFirst() }
+                                             return world.now
+                                         }, pointerLocation: { world.pointer })
+        panel.pointer(inside: true)
+        delays = [0.2, 0.3]
+        panel.pointer(inside: true)
+        #expect(world.now == 0.5)
+        #expect(panel.machine.stage == .expanded)
+        #expect(panel.model.stage == .expanded)
+        #expect(panel.panel.frame == panel.model.layout.frame(for: .expanded))
+    }
+
     @Test func wakesItselfUp() async throws {
         let world = World()
         world.pointer = CGPoint(x: 855, y: 1100)
@@ -129,6 +148,8 @@ let external = ScreenShape(frame: CGRect(x: 1710, y: 0, width: 1920, height: 108
     }
 
     @Test func menuHasFeaturesSettingsAndQuit() {
+        // Menu items send their action through NSApp, which is nil until first used.
+        _ = NSApplication.shared
         var opened = 0
         let coordinator = NotchCoordinator(modules: [FakeModule()], settings: memorySettings(),
                                            openSettings: { opened += 1 }, screens: { [] })

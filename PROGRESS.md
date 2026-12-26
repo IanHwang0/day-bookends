@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 104 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (30 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 104 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds. Hovering and clicking on the real screen is not checked yet.
 - **In progress:** Improvement rounds on good morning / good night.
 - **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
@@ -20,3 +20,4 @@
 - 2026-12-27: Round 5: good night during the morning greeting drops the morning apps; VoiceOver announces both greetings, and how to cancel comes first (not heard with VoiceOver on yet).
 - 2026-12-27: Round 6: the morning screen shows the time since good night ("7시간 12분 쉬었어요", 3 to 14 hours only, can be turned off); a second "good night now" cannot run the action twice.
 - 2026-12-27: Round 7: listens in Korean when Korean is anywhere in the Mac's language list (this Mac is en-CA, ko-CA and was listening in English); more everyday Korean phrases; the recognizer gets the phrases as hints. Matching is tested on text only, not on a real voice.
+- 2026-12-27: Round 8: the notch could stay stuck half open (or open) when a resize ran slow; found through a test that failed about 1 run in 30, now reproduced exactly and fixed. A menu test that depended on test order is fixed too (commit ac902e3 went in with it failing). 100 runs in a row pass.
