@@ -44,6 +44,12 @@ public struct SleepIntentMatcher: Sendable, Equatable {
         "잘 자르", "잘 자란", "잘 자랐",
     ]
 
+    /// Count only when they are all that was said: "자자" is good night, but
+    /// "자자, 시작해 볼까" and "night mode" are not.
+    static let wholePhrases: Set<String> = [
+        "자자", "우리자자", "얼른자자", "빨리자자", "night",
+    ]
+
     public var keywords: [String]
     public var negations: [String]
 
@@ -135,6 +141,7 @@ public struct SleepIntentMatcher: Sendable, Equatable {
         }
 
         if negations.contains(where: { contains($0, atWordStart: false) }) { return false }
+        if Self.wholePhrases.contains(compact) { return true }
         return keywords.contains(where: { contains($0, atWordStart: true) })
     }
 }
