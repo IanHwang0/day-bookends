@@ -102,6 +102,7 @@ import Testing
 
     @Test func theOwnerSeesWhatWasHeard() {
         let rig = Rig()
+        rig.settings.listeningLocaleID = "ko-KR"
         rig.controller.startListening()
         rig.listener.onTranscript?("잘가")
         rig.listener.onFinish?(nil)
@@ -109,9 +110,15 @@ import Testing
         #expect(rig.power.performed.isEmpty)
     }
 
+    @Test func theExampleIsInTheLanguageBeingHeard() {
+        #expect(SleepIntentMatcher().matches("good night"))
+        #expect(DayBookendsController.notUnderstood("", localeID: "en-US").contains("good night"))
+        #expect(DayBookendsController.notUnderstood("", localeID: "ko-KR").contains("잘게"))
+    }
+
     @Test func silenceAndLongSentencesHaveTheirOwnMessage() {
-        #expect(DayBookendsController.notUnderstood(" ").hasPrefix("아무 말도"))
-        let long = DayBookendsController.notUnderstood(String(repeating: "가", count: 50) + "끝")
+        #expect(DayBookendsController.notUnderstood(" ", localeID: "ko-KR").hasPrefix("아무 말도"))
+        let long = DayBookendsController.notUnderstood(String(repeating: "가", count: 50) + "끝", localeID: "ko-KR")
         #expect(long.contains("끝”"))
         #expect(long.count < 60)
     }

@@ -253,18 +253,19 @@ public final class DayBookendsController: ObservableObject {
                 } else if let error {
                     self.fail(error.localizedDescription)
                 } else {
-                    self.fail(Self.notUnderstood(last))
+                    self.fail(Self.notUnderstood(last, localeID: self.settings.listeningLocaleID))
                 }
             })
     }
 
     /// Shows what was heard, so the owner knows whether to speak up or say it differently.
-    static func notUnderstood(_ heard: String) -> String {
+    static func notUnderstood(_ heard: String, localeID: String) -> String {
+        let example = localeID.hasPrefix("en") ? "good night" : "잘게"
         let heard = heard.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !heard.isEmpty else { return "아무 말도 듣지 못했어요. 다시 누르고 말해 주세요." }
+        guard !heard.isEmpty else { return "아무 말도 듣지 못했어요. 다시 누르고 “\(example)”라고 말해 주세요." }
         // The end is what was said last, and a long sentence would not fit the notch.
         let short = heard.count > 20 ? "…" + heard.suffix(20) : heard
-        return "“\(short)”로 들었어요. 다시 누르고 “잘게”라고 말해 주세요."
+        return "“\(short)”로 들었어요. 다시 누르고 “\(example)”라고 말해 주세요."
     }
 
     /// Acts only when the newest transcript still means "sleep" after a short
