@@ -70,6 +70,25 @@ import Testing
         #expect(rig.spoken.lines == [NightListener.ListenError.microphoneDenied.localizedDescription])
     }
 
+    @Test func aFrozenMacCancelsAndSaysSo() async {
+        let rig = Rig(tick: 0.05)
+        rig.controller.goodNightNow()
+        rig.clock.now += 12
+        rig.clock.awake += 12
+        #expect(await eventually { rig.controller.nightState == .failed(DayBookendsController.stalledMessage) })
+        #expect(rig.power.performed.isEmpty)
+        #expect(!rig.controller.isShowingOverlay)
+    }
+
+    @Test func aMacThatSleptCancelsQuietly() async {
+        let rig = Rig(tick: 0.05)
+        rig.controller.goodNightNow()
+        rig.clock.now += 7200
+        #expect(await eventually { rig.controller.nightState == .idle })
+        #expect(rig.power.performed.isEmpty)
+        #expect(rig.spoken.lines.isEmpty)
+    }
+
     @Test func longerMessagesStayLonger() {
         #expect(DayBookendsController.readingTime("짧아요") == 5)
         let long = NightListener.ListenError.speechDenied.localizedDescription

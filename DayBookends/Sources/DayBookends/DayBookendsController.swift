@@ -35,6 +35,15 @@ public final class DayBookendsController: ObservableObject {
     private let listener: NightListening
     private let power: PowerPerforming
     private let countdownTick: TimeInterval
+    /// The time of day, and how long the Mac has been awake (stands still during sleep).
+    struct Clock {
+        var now: () -> Date = { Date() }
+        var awake: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    }
+
+    static let stalledMessage = "맥이 잠깐 멈춰서 잘 자기를 취소했어요. 다시 눌러 주세요."
+
+    private let clock: Clock
     private let isVoiceOverOn: () -> Bool
     private let announce: @MainActor (String) -> Void
     private let settler = TranscriptSettler()
@@ -53,7 +62,7 @@ public final class DayBookendsController: ObservableObject {
     }
 
     init(settings: DayBookendsSettings, store: GreetingStore, presenter: OverlayPresenting,
-         listener: NightListening, power: PowerPerforming, countdownTick: TimeInterval = 1,
+         listener: NightListening, power: PowerPerforming, countdownTick: TimeInterval = 1, clock: Clock = Clock(),
          isVoiceOverOn: @escaping () -> Bool = { NSWorkspace.shared.isVoiceOverEnabled },
          announce: @escaping @MainActor (String) -> Void = OverlayPresenter.speak) {
         self.settings = settings
@@ -63,6 +72,7 @@ public final class DayBookendsController: ObservableObject {
         self.listener = listener
         self.power = power
         self.countdownTick = countdownTick
+        self.clock = clock
         self.isVoiceOverOn = isVoiceOverOn
         self.announce = announce
     }
@@ -312,7 +322,8 @@ public final class DayBookendsController: ObservableObject {
             actionLabel: label,
             onCancel: { [weak self] in self?.cancelNight() })
 
-        let startedAt = Date()
+        let startedAt = clock.now()
+        let awakeAtStart = clock.awake()
         let tick = countdownTick
         countdownTask = Task { [weak self] in
             for remaining in stride(from: seconds, through: 1, by: -1) {
@@ -323,8 +334,11 @@ public final class DayBookendsController: ObservableObject {
             }
             guard !Task.isCancelled, let self else { return }
             // If the lid closed mid-countdown, this resumes on wake. Don't act then.
-            guard NightActionGuard.mayRun(countdownStartedAt: startedAt, countdownSeconds: seconds, now: Date()) else {
+            guard NightActionGuard.mayRun(countdownStartedAt: startedAt, countdownSeconds: seconds, now: self.clock.now()) else {
+                let slept = NightActionGuard.slept(wall: self.clock.now().timeIntervalSince(startedAt),
+                                                   awake: self.clock.awake() - awakeAtStart)
                 self.cancelNight()
+                if !slept { self.fail(Self.stalledMessage) }
                 return
             }
             self.finishGoodNight(dryRun: dryRun)

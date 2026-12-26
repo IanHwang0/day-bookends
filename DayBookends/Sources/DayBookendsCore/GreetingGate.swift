@@ -82,6 +82,13 @@ public enum NightActionGuard {
         let elapsed = now.timeIntervalSince(start)
         return elapsed >= 0 && elapsed <= Double(countdownSeconds) + slack
     }
+
+    /// True when the Mac slept during the countdown. `awake` counts only time the
+    /// Mac was awake. If it did not sleep, the owner is still waiting in front of a
+    /// Mac that froze for a moment, and should be told that good night was cancelled.
+    public static func slept(wall: TimeInterval, awake: TimeInterval) -> Bool {
+        wall - awake > 1
+    }
 }
 
 /// The words the lettering writes.

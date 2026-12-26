@@ -100,8 +100,16 @@ final class Spoken {
 }
 
 /// A controller wired to fakes, with its own throwaway settings.
+/// Stands still unless a test moves it, so a busy Mac can't trip the time checks.
+@MainActor
+final class FakeClock {
+    var now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+    var awake: TimeInterval = 1_000
+}
+
 @MainActor
 final class Rig {
+    let clock: FakeClock
     let presenter = FakePresenter()
     let listener = FakeListener()
     let power = FakePower()
@@ -116,8 +124,11 @@ final class Rig {
         settings.confirmSeconds = 2
         let spoken = Spoken()
         self.spoken = spoken
+        let clock = FakeClock()
+        self.clock = clock
         controller = DayBookendsController(settings: settings, store: store, presenter: presenter,
                                            listener: listener, power: power, countdownTick: tick,
+                                           clock: .init(now: { clock.now }, awake: { clock.awake }),
                                            isVoiceOverOn: { voiceOver },
                                            announce: { spoken.lines.append($0) })
     }
