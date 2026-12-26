@@ -15,6 +15,8 @@ public struct SleepIntentMatcher: Sendable, Equatable {
         "잘께", "잘꺼야", "자겠습니다", "굿밤", "꿈나라로",
         "sleeping now", "nighty night", "hit the hay",
         "주무세요", "to bed", "time for bed", "night night",
+        "call it a night", "calling it a night", "hitting the hay", "hit the sack", "hitting the sack",
+        "i'm going to crash", "i'm gonna crash", "sleepy time",
     ]
 
     public static let defaultNegations: [String] = [
@@ -29,6 +31,12 @@ public struct SleepIntentMatcher: Sendable, Equatable {
         "언제", "몇 시에", "누가", "잔다면", "자러 갈까", "잘 자는", "잘 자고 있", "잘 시간 아직",
         "취침 시간 바", "취침 모드", "자자고",
         "never sleep", "more sleep", "sleep is", "how do i sleep", "good night's sleep", "to bed later",
+        // Someone else sleeping, or sleep as a topic.
+        "아기가 잘 자", "아이가 잘 자", "애가 잘 자", "잘 자네", "잘 자라고", "잘래 말래",
+        "자러 갔", "자러 간대", "자러 가래",
+        "sleep timer", "sleep mode", "sleep schedule", "bedtime story", "went to bed", "before i go to bed",
+        "he is going to bed", "she is going to bed", "he's going to bed", "she's going to bed",
+        "they are going to bed", "they're going to bed",
         // Asking about last night.
         "did you sleep", "did i sleep",
         // Same sounds, different meaning: cutting finely, cutting well, grown well.
