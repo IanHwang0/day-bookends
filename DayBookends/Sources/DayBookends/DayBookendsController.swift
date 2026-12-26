@@ -210,7 +210,8 @@ public final class DayBookendsController: ObservableObject {
         guard !isShowingOverlay else { return false }
         isShowingOverlay = true
         let hour = Calendar.current.component(.hour, from: date)
-        let text = GreetingPhrase.firstUnlockText(hour: hour, timeAware: settings.timeAwareGreeting)
+        let text = GreetingPhrase.firstUnlockText(hour: hour, timeAware: settings.timeAwareGreeting,
+                                                   dayStartHour: settings.dayStartHour)
         if settings.chimeEnabled {
             chime.play(volume: settings.chimeVolume)
         }

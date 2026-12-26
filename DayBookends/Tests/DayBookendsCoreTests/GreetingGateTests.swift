@@ -84,4 +84,15 @@ import Testing
         #expect(GreetingPhrase.firstUnlockText(hour: 2, timeAware: true) == "good evening")
         #expect(GreetingPhrase.firstUnlockText(hour: 20, timeAware: false) == "good morning")
     }
+
+    @Test func morningStartsWhenTheOwnersDayDoes() {
+        func text(_ hour: Int, _ start: Int) -> String {
+            GreetingPhrase.firstUnlockText(hour: hour, timeAware: true, dayStartHour: start)
+        }
+        #expect(text(3, 3) == "good morning")
+        #expect(text(2, 3) == "good evening")
+        // Later starts and midnight keep the usual 4 AM.
+        #expect(text(7, 9) == "good morning")
+        #expect(text(0, 0) == "good evening")
+    }
 }

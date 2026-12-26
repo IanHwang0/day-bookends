@@ -100,10 +100,15 @@ public enum GreetingPhrase {
 
     /// With `timeAware` on, a first unlock at 3 PM says "good afternoon" instead
     /// of a slightly odd "good morning".
-    public static func firstUnlockText(hour: Int, timeAware: Bool) -> String {
+    ///
+    /// Someone whose day starts at 3 AM is up early, so morning starts then too.
+    /// A day starting at midnight says nothing about when they get up: an unlock
+    /// at 00:30 is more likely a late night, so it keeps the usual 4 AM.
+    public static func firstUnlockText(hour: Int, timeAware: Bool, dayStartHour: Int = 4) -> String {
         guard timeAware else { return morning }
+        let morningStart = (1...4).contains(dayStartHour) ? dayStartHour : 4
         switch hour {
-        case 4..<12: return morning
+        case morningStart..<12: return morning
         case 12..<18: return afternoon
         default: return evening
         }

@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 138 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 139 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds; the Round 20 build ran 45 s the same way. Hovering and clicking on the real screen is not checked yet.
 - **In progress:** Improvement rounds on good morning / good night.
 - **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
@@ -38,3 +38,4 @@
 - 2026-12-27: Round 22: that message suggests "good night" when the listening language is English, "잘게" when Korean.
 - 2026-12-27: Round 23: a failed shutdown sends the owner to the Automation settings only when macOS refused permission (-1743); other failures show their own message and code. Tested with made-up error reports; no shutdown was run.
 - 2026-12-27: Round 24: if the Mac sleeps, locks or switches user before the good morning words are written, the greeting (and the rest note) comes back at the next unlock instead of being lost for the day. A greeting already written, or replaced by good night, does not come back. Morning apps open at the interruption and again, if not running, at the second greeting. Reproduced first, then fixed; simulated events only.
+- 2026-12-27: Round 25: with the day set to start at 1, 2 or 3 AM, a first unlock after that hour says "good morning", not "good evening".
