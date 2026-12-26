@@ -100,6 +100,22 @@ import Testing
         #expect(await eventually { rig.power.performed == [.sleep] })
     }
 
+    @Test func theOwnerSeesWhatWasHeard() {
+        let rig = Rig()
+        rig.controller.startListening()
+        rig.listener.onTranscript?("잘가")
+        rig.listener.onFinish?(nil)
+        #expect(rig.controller.nightState == .failed("“잘가”로 들었어요. 다시 누르고 “잘게”라고 말해 주세요."))
+        #expect(rig.power.performed.isEmpty)
+    }
+
+    @Test func silenceAndLongSentencesHaveTheirOwnMessage() {
+        #expect(DayBookendsController.notUnderstood(" ").hasPrefix("아무 말도"))
+        let long = DayBookendsController.notUnderstood(String(repeating: "가", count: 50) + "끝")
+        #expect(long.contains("끝”"))
+        #expect(long.count < 60)
+    }
+
     @Test func aFrozenMacCancelsAndSaysSo() async {
         let rig = Rig(tick: 0.05)
         rig.controller.goodNightNow()
