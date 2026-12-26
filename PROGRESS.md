@@ -1,11 +1,18 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** Day Bookends package imported to `DayBookends/`. Builds; 83 tests pass (`DayBookends/scripts/test.sh`). Review rounds 1 and 2 fixed. `scripts/bundle.sh` makes a test app in `dist/`. Morning, night and settings screens checked as offscreen PNGs.
-- **In progress:** Nothing.
-- **Next:** Owner runs README checklist items 3-14 (real screen, voice, sleep). Then the notch app itself: no notch app source exists in this repo yet.
+- **Done:** `DayBookends/` (good morning, good night; 83 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (30 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds. Hovering and clicking on the real screen is not checked yet.
+- **In progress:** Improvement rounds on good morning / good night.
+- **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
 - **Rules:** local commits only. Ask before pushing or adding third-party code.
+
+## Notch frame in short
+- `NotchCore`: `NotchLayout` (geometry, pill without a notch), `HoverMachine` (0.15 s peek, 0.4 s open, 0.6 s close; no timers while idle).
+- `NotchShell`: `NotchModule` is all a feature implements. Its `demand` says: none, hold (stay open), attention (open now), hide (full-screen greeting is up).
+- The notch stays out of full-screen apps and never takes keyboard focus.
 
 ## History
 - 2026-12-27: Repo created (local only), tests ported to Swift Testing, round 1 bug fixes.
 - 2026-12-27: Round 2: resource lookup crash in packaged apps, short countdown lettering, settings text.
+- 2026-12-27: Round 3: notch app frame with the moon button.

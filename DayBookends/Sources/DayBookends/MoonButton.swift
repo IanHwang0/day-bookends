@@ -5,9 +5,13 @@ import SwiftUI
 public struct MoonButton: View {
     @ObservedObject private var controller: DayBookendsController
 
+    private let showsCaption: Bool
+
+    /// Turn the caption off where the surrounding view shows `nightState` itself.
     @MainActor
-    public init(controller: DayBookendsController) {
+    public init(controller: DayBookendsController, showsCaption: Bool = true) {
         self.controller = controller
+        self.showsCaption = showsCaption
     }
 
     public var body: some View {
@@ -18,7 +22,7 @@ public struct MoonButton: View {
                 Image(systemName: symbol)
                     .symbolEffect(.pulse, isActive: isListening)
                     .font(.system(size: 13, weight: .semibold))
-                if let caption {
+                if showsCaption, let caption {
                     Text(caption)
                         .font(.system(size: 11, weight: .medium, design: .rounded))
                         .lineLimit(1)
@@ -35,6 +39,7 @@ public struct MoonButton: View {
         .buttonStyle(.plain)
         .help("잘 자: 누르고 \"잘게\" 또는 \"I'm going to sleep\"이라고 말해 주세요")
         .accessibilityLabel(Text("잘 자"))
+        .accessibilityValue(Text(caption ?? ""))
         .animation(.snappy, value: controller.nightState)
     }
 
