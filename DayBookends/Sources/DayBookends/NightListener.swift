@@ -52,6 +52,8 @@ final class NightListener: NightListening {
     /// Changes on every `stop`, so late callbacks from an earlier session
     /// (a permission dialog, a cancelled recognition) can't touch a new one.
     private var session = 0
+    /// Held while listening: nothing promises that the task keeps it alive.
+    private var recognizer: SFSpeechRecognizer?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
     private var timeoutTask: Task<Void, Never>?
@@ -115,6 +117,7 @@ final class NightListener: NightListening {
         request = nil
         recognitionTask?.cancel()
         recognitionTask = nil
+        recognizer = nil
         isListening = false
         onTranscript = nil
         onFinish = nil
@@ -162,6 +165,7 @@ final class NightListener: NightListening {
         }
 
         let session = self.session
+        self.recognizer = recognizer
         recognitionTask = recognizer.recognitionTask(
             with: request,
             resultHandler: NightListener.makeResultHandler { [weak self] text, isDone, problem in
