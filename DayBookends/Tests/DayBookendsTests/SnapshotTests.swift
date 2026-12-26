@@ -13,6 +13,7 @@ struct SnapshotTests {
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["DAYBOOKENDS_SNAPSHOTS"]!)
         let morning = OverlayModel()
         morning.lettering = LetteringLibrary.firstUnlock(text: "good morning")
+        morning.note = "7시간 12분 쉬었어요"
         let night = OverlayModel()
         night.style = .night
         night.lettering = LetteringLibrary.night()

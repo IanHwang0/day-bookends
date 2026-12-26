@@ -8,7 +8,7 @@ import DayBookendsCore
 @MainActor
 protocol OverlayPresenting: AnyObject {
     var isShowing: Bool { get }
-    func presentMorning(lettering: Lettering, onWritten: @escaping () -> Void, onFinished: @escaping () -> Void)
+    func presentMorning(lettering: Lettering, note: String?, onWritten: @escaping () -> Void, onFinished: @escaping () -> Void)
     func presentNight(lettering: Lettering, countdown: Int, actionLabel: String, onCancel: @escaping () -> Void)
     func updateCountdown(_ seconds: Int)
     func dismiss(then completion: @escaping () -> Void)

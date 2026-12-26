@@ -154,3 +154,28 @@ private func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
         rig.controller.cancelNight()
     }
 }
+
+@MainActor
+@Suite struct RestNoteTests {
+    @Test func saysHoursAndMinutesOnlyForARealNight() {
+        func note(_ hours: Double) -> String? {
+            RestNote.text(lastGoodNightAt: at(27, 0), now: at(27, 0).addingTimeInterval(hours * 3600))
+        }
+        #expect(note(7.2) == "7시간 12분 쉬었어요")
+        #expect(note(8) == "8시간 쉬었어요")
+        #expect(note(2.9) == nil)
+        #expect(note(14.1) == nil)
+        #expect(note(-1) == nil)
+        #expect(RestNote.text(lastGoodNightAt: nil, now: at(27, 8)) == nil)
+    }
+
+    @Test func morningScreenGetsTheNoteUnlessTurnedOff() {
+        let rig = Rig()
+        rig.store.lastGoodNightAt = Date().addingTimeInterval(-8 * 3600 - 5)
+        rig.controller.previewMorning()
+        rig.controller.stop()
+        rig.settings.showsRest = false
+        rig.controller.previewMorning()
+        #expect(rig.presenter.morningNotes == ["8시간 쉬었어요", nil])
+    }
+}

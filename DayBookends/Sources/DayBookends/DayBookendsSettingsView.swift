@@ -22,6 +22,7 @@ public struct DayBookendsSettingsView: View {
         Form {
             Section {
                 Toggle("하루 첫 잠금 해제 때 인사하기", isOn: $settings.morningEnabled)
+                Toggle("잘 자 뒤에 얼마나 쉬었는지 보여 주기", isOn: $settings.showsRest)
                 Toggle("오후·저녁엔 시간에 맞게 인사하기", isOn: $settings.timeAwareGreeting)
                 Stepper(value: $settings.dayStartHour, in: 0...12) {
                     Text("하루가 시작되는 시각: \(Self.hourLabel(settings.dayStartHour))")

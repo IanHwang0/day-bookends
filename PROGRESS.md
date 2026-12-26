@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 99 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (30 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 101 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (30 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds. Hovering and clicking on the real screen is not checked yet.
 - **In progress:** Improvement rounds on good morning / good night.
 - **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
@@ -18,3 +18,4 @@
 - 2026-12-27: Round 3: notch app frame with the moon button.
 - 2026-12-27: Round 4: bedtime reminder in the notch (off by default; 5-minute snooze, skip tonight, closes itself after 60 s, 3 tries a night); real speech errors are shown; the morning preview no longer opens apps.
 - 2026-12-27: Round 5: good night during the morning greeting drops the morning apps; VoiceOver announces both greetings, and how to cancel comes first (not heard with VoiceOver on yet).
+- 2026-12-27: Round 6: the morning screen shows the time since good night ("7시간 12분 쉬었어요", 3 to 14 hours only, can be turned off); a second "good night now" cannot run the action twice.

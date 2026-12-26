@@ -7,14 +7,16 @@ final class FakePresenter: OverlayPresenting {
     private(set) var isShowing = false
     private(set) var countdowns: [Int] = []
     private(set) var closeNowCount = 0
+    private(set) var morningNotes: [String?] = []
     var onCancel: (() -> Void)?
     /// When true, `dismiss` waits for `finishDissolve()`, like the real animation.
     var holdsDissolve = false
     private var completions: [() -> Void] = []
     var isDissolving: Bool { !completions.isEmpty }
 
-    func presentMorning(lettering: Lettering, onWritten: @escaping () -> Void, onFinished: @escaping () -> Void) {
+    func presentMorning(lettering: Lettering, note: String?, onWritten: @escaping () -> Void, onFinished: @escaping () -> Void) {
         isShowing = true
+        morningNotes.append(note)
     }
 
     func presentNight(lettering: Lettering, countdown: Int, actionLabel: String, onCancel: @escaping () -> Void) {

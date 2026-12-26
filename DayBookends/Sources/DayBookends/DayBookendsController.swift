@@ -166,6 +166,7 @@ public final class DayBookendsController: ObservableObject {
         let apps = opensApps ? settings.appsToLaunch : []
         presenter.presentMorning(
             lettering: LetteringLibrary.firstUnlock(text: text),
+            note: settings.showsRest ? RestNote.text(lastGoodNightAt: store.lastGoodNightAt, now: date) : nil,
             onWritten: { AppLauncher.openMorningApps(apps) },
             onFinished: { [weak self] in self?.isShowingOverlay = false })
     }
@@ -242,6 +243,8 @@ public final class DayBookendsController: ObservableObject {
 
     /// Skips listening and goes straight to good night (for a menu item or shortcut).
     public func goodNightNow() {
+        // Already on the way: a second press must not run the action twice.
+        if nightState == .acting { return }
         listener.stop()
         settleTask?.cancel()
         beginGoodNight(dryRun: false)

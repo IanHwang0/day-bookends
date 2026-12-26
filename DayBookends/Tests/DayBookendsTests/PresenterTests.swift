@@ -16,7 +16,7 @@ struct PresenterTests {
     @Test func morningRunsToTheEnd() async {
         let presenter = makePresenter()
         var written = 0, finished = 0
-        presenter.presentMorning(lettering: .empty, onWritten: { written += 1 }, onFinished: { finished += 1 })
+        presenter.presentMorning(lettering: .empty, note: nil, onWritten: { written += 1 }, onFinished: { finished += 1 })
         #expect(presenter.isShowing)
         #expect(await eventually { finished == 1 })
         #expect(written == 1)
@@ -26,7 +26,7 @@ struct PresenterTests {
     @Test func nightDuringMorningDissolveStaysUp() async {
         let presenter = makePresenter()
         var finished = 0
-        presenter.presentMorning(lettering: .empty, onWritten: {}, onFinished: { finished += 1 })
+        presenter.presentMorning(lettering: .empty, note: nil, onWritten: {}, onFinished: { finished += 1 })
         presenter.dismiss {}
         #expect(presenter.model.phase == .leaving)
         presenter.presentNight(lettering: .empty, countdown: 3, actionLabel: "", onCancel: {})
@@ -53,7 +53,7 @@ struct PresenterTests {
     @Test func closingEarlyStillOpensTheMorningAppsOnce() async {
         let presenter = makePresenter()
         var written = 0, finished = 0
-        presenter.presentMorning(lettering: .empty, onWritten: { written += 1 }, onFinished: { finished += 1 })
+        presenter.presentMorning(lettering: .empty, note: nil, onWritten: { written += 1 }, onFinished: { finished += 1 })
         presenter.closeNow()
         #expect(written == 1)
         #expect(!presenter.isShowing)
@@ -65,7 +65,7 @@ struct PresenterTests {
     @Test func goodNightDuringTheMorningDropsTheMorningApps() async {
         let presenter = makePresenter()
         var written = 0
-        presenter.presentMorning(lettering: .empty, onWritten: { written += 1 }, onFinished: {})
+        presenter.presentMorning(lettering: .empty, note: nil, onWritten: { written += 1 }, onFinished: {})
         presenter.presentNight(lettering: .empty, countdown: 3, actionLabel: "", onCancel: {})
         await pause(0.15)
         presenter.closeNow()
