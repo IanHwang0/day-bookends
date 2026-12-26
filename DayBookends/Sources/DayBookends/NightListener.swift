@@ -22,6 +22,7 @@ final class NightListener: NightListening {
         case onDeviceUnsupported(String)
         case audio(String)
         case noMicrophone
+        case microphoneChanged
         case recognition(String)
 
         var errorDescription: String? {
@@ -40,6 +41,8 @@ final class NightListener: NightListening {
                 return "마이크를 시작하지 못했어요. \(detail)"
             case .noMicrophone:
                 return "연결된 마이크가 없어요. 마이크나 이어폰을 연결해 주세요."
+            case .microphoneChanged:
+                return "듣는 중에 마이크가 바뀌었어요. 다시 눌러 주세요."
             case .recognition(let detail):
                 return "음성을 알아듣는 중에 문제가 생겼어요. \(detail)"
             }
@@ -49,6 +52,7 @@ final class NightListener: NightListening {
     /// Made fresh for each session: a reused engine keeps the format of the
     /// microphone it first saw, and crashes after headphones are swapped.
     private var engine: AVAudioEngine?
+    private var engineObserver: NSObjectProtocol?
     /// Changes on every `stop`, so late callbacks from an earlier session
     /// (a permission dialog, a cancelled recognition) can't touch a new one.
     private var session = 0
@@ -108,6 +112,8 @@ final class NightListener: NightListening {
         timeoutTask?.cancel()
         timeoutTask = nil
         session += 1
+        if let engineObserver { NotificationCenter.default.removeObserver(engineObserver) }
+        engineObserver = nil
         if let engine {
             engine.stop()
             engine.inputNode.removeTap(onBus: 0)
@@ -165,6 +171,9 @@ final class NightListener: NightListening {
         }
 
         let session = self.session
+        engineObserver = Self.observeStop(of: engine) { [weak self] in
+            self?.finish(ListenError.microphoneChanged, session: session)
+        }
         self.recognizer = recognizer
         recognitionTask = recognizer.recognitionTask(
             with: request,
@@ -175,6 +184,18 @@ final class NightListener: NightListening {
                     if isDone { self.finish(problem, session: session) }
                 }
             })
+    }
+
+    /// Plugging in or removing a headset makes macOS stop the engine. Without this,
+    /// listening would go on in silence until it timed out.
+    static func observeStop(of engine: AVAudioEngine, _ action: @escaping @MainActor () -> Void) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak engine] _ in
+            // The change can also arrive while the engine keeps running; that is fine.
+            guard engine?.isRunning != true else { return }
+            MainActor.assumeIsolated { action() }
+        }
     }
 
     // These two are built outside the main actor because the audio and speech
