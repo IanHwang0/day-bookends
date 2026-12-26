@@ -12,6 +12,8 @@ public struct SleepIntentMatcher: Sendable, Equatable {
         "잘게", "잘 자", "잘래", "자러", "잘 거야", "굿나잇", "취침",
         "굿나이트", "잔다", "자야겠", "자야지", "잘 시간",
         "잘 거예요", "잘 거에요", "잘 겁니다", "자려고", "자야 돼", "자야 해", "자고 싶", "이제 자자", "그만 자자",
+        "잘께", "잘꺼야", "자겠습니다", "굿밤", "꿈나라로",
+        "sleeping now", "nighty night", "hit the hay",
         "주무세요", "to bed", "time for bed", "night night",
     ]
 
@@ -23,6 +25,10 @@ public struct SleepIntentMatcher: Sendable, Equatable {
         "자러 안", "자러 가지", "자기 싫", "자러 가기 싫", "잘 거 아니", "이따 잘", "이따가 잘", "나중에 잘",
         "시간 아니", "시간이 아니", "잔다고", "잔다는",
         "자고 싶지", "자려고 했", "잘 자리", "잘 자고 일어",
+        // Questions and talk about sleep, not a decision to go.
+        "언제", "몇 시에", "누가", "잔다면", "자러 갈까", "잘 자는", "잘 자고 있", "잘 시간 아직",
+        "취침 시간 바", "취침 모드", "자자고",
+        "never sleep", "more sleep", "sleep is", "how do i sleep", "good night's sleep", "to bed later",
         // Asking about last night.
         "did you sleep", "did i sleep",
         // Same sounds, different meaning: cutting finely, cutting well, grown well.
@@ -74,7 +80,8 @@ public struct SleepIntentMatcher: Sendable, Equatable {
 
     /// Lowercases, turns punctuation into spaces and collapses runs of spaces.
     public static func normalize(_ text: String) -> String {
-        let lowered = text.lowercased()
+        // Hangul can arrive as separate letters (file names, some input methods).
+        let lowered = text.precomposedStringWithCanonicalMapping.lowercased()
             .replacingOccurrences(of: "\u{2019}", with: "'")
             .replacingOccurrences(of: "\u{2018}", with: "'")
         var out = String.UnicodeScalarView()
