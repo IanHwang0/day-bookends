@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 150 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 151 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds; the Round 20 build ran 45 s the same way. Hovering and clicking on the real screen is not checked yet.
 - **In progress:** Improvement rounds on good morning / good night.
 - **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
@@ -44,3 +44,4 @@
 - 2026-12-27: Round 27: the bedtime reminder no longer uses up its three showings on a locked Mac; it waits and shows after unlocking. Leaving while it is up does not count as unanswered. Showings left unanswered one night no longer reduce the next night's (reproduced first). Simulated clock and lock state only.
 - 2026-12-27: Round 28: if the microphone changes while listening (headset plugged in or removed), listening stops with a message instead of waiting in silence. Tested with a posted notification only; not tried with a real headset.
 - 2026-12-27: Round 29: a key still held down from typing the password no longer skips the morning greeting; a new press or a click still does (made-up key events only). Removed the build warnings Round 28 had added.
+- 2026-12-27: Round 30: the same partial text delivered again no longer restarts the quiet gap, so good night is not delayed (tested with a fake listener; not seen with real speech).

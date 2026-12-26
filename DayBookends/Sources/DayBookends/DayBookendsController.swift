@@ -261,7 +261,8 @@ public final class DayBookendsController: ObservableObject {
             hints: matcher.keywords,
             timeout: 8,
             onTranscript: { [weak self] text in
-                guard let self, case .listening = self.nightState else { return }
+                // The same words again are not new speech, so the quiet gap keeps running.
+                guard let self, case .listening(let last) = self.nightState, text != last else { return }
                 self.nightState = .listening(transcript: text)
                 self.considerTranscript(text, changedAt: Date(), matcher: matcher, dryRun: dryRun)
             },
