@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 111 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 112 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds. Hovering and clicking on the real screen is not checked yet.
 - **In progress:** Improvement rounds on good morning / good night.
 - **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
@@ -23,3 +23,4 @@
 - 2026-12-27: Round 8: the notch could stay stuck half open (or open) when a resize ran slow; found through a test that failed about 1 run in 30, now reproduced exactly and fixed. A menu test that depended on test order is fixed too (commit ac902e3 went in with it failing). 100 runs in a row pass.
 - 2026-12-27: Round 9: using the Mac again after good night ends the rest, so a late "one more thing" is no longer counted as sleep in the morning. A screen that lights up while locked does not end it.
 - 2026-12-27: Round 10: the morning greeting waits while the moon button is listening; a preview can no longer replace a real good night (the Mac then stayed awake) or a real morning greeting (its apps then did not open).
+- 2026-12-27: Round 11: with VoiceOver on, the good night countdown is always 10 seconds, so there is time to hear how to cancel (not tried with VoiceOver on yet).

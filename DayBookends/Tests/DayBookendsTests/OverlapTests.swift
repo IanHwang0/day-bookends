@@ -44,4 +44,11 @@ import Testing
         #expect(rig.presenter.countdowns.isEmpty)
         #expect(rig.controller.nightState == .idle)
     }
+
+    @Test func voiceOverGetsTheLongestCountdown() async {
+        let rig = Rig(voiceOver: true)
+        rig.controller.goodNightNow()
+        #expect(rig.controller.nightState == .confirming(secondsLeft: 10))
+        #expect(await eventually { rig.power.performed == [.sleep] })
+    }
 }

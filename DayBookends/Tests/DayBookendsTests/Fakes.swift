@@ -103,12 +103,13 @@ final class Rig {
     let settings: DayBookendsSettings
     let controller: DayBookendsController
 
-    init(tick: TimeInterval = 0.01) {
+    init(tick: TimeInterval = 0.01, voiceOver: Bool = false) {
         settings = DayBookendsSettings(defaults: MemoryDefaults())
         settings.chimeEnabled = false
         settings.confirmSeconds = 2
         controller = DayBookendsController(settings: settings, store: store, presenter: presenter,
-                                           listener: listener, power: power, countdownTick: tick)
+                                           listener: listener, power: power, countdownTick: tick,
+                                           isVoiceOverOn: { voiceOver })
     }
 }
 

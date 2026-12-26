@@ -35,6 +35,7 @@ public final class DayBookendsController: ObservableObject {
     private let listener: NightListening
     private let power: PowerPerforming
     private let countdownTick: TimeInterval
+    private let isVoiceOverOn: () -> Bool
     private let settler = TranscriptSettler()
     private var started = false
     /// Changes whenever a good night starts, is cancelled or is interrupted. The
@@ -51,7 +52,8 @@ public final class DayBookendsController: ObservableObject {
     }
 
     init(settings: DayBookendsSettings, store: GreetingStore, presenter: OverlayPresenting,
-         listener: NightListening, power: PowerPerforming, countdownTick: TimeInterval = 1) {
+         listener: NightListening, power: PowerPerforming, countdownTick: TimeInterval = 1,
+         isVoiceOverOn: @escaping () -> Bool = { NSWorkspace.shared.isVoiceOverEnabled }) {
         self.settings = settings
         self.store = store
         bedtime = BedtimeReminder(settings: settings, store: store)
@@ -59,6 +61,7 @@ public final class DayBookendsController: ObservableObject {
         self.listener = listener
         self.power = power
         self.countdownTick = countdownTick
+        self.isVoiceOverOn = isVoiceOverOn
     }
 
     // MARK: Lifecycle
@@ -294,7 +297,8 @@ public final class DayBookendsController: ObservableObject {
         if settings.chimeEnabled {
             chime.play(volume: settings.chimeVolume * 0.7)
         }
-        let seconds = max(1, min(settings.confirmSeconds, 10))
+        // With VoiceOver, hearing how to cancel alone takes several seconds.
+        let seconds = isVoiceOverOn() ? 10 : max(1, min(settings.confirmSeconds, 10))
         let label = dryRun ? "미리 보기를 닫아요" : settings.nightAction.countdownLabel
         nightState = .confirming(secondsLeft: seconds)
         presenter.presentNight(
