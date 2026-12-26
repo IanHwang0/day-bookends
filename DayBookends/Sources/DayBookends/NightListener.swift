@@ -191,9 +191,9 @@ final class NightListener: NightListening {
     static func observeStop(of engine: AVAudioEngine, _ action: @escaping @MainActor () -> Void) -> NSObjectProtocol {
         NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
-        ) { [weak engine] _ in
+        ) { note in
             // The change can also arrive while the engine keeps running; that is fine.
-            guard engine?.isRunning != true else { return }
+            guard (note.object as? AVAudioEngine)?.isRunning != true else { return }
             MainActor.assumeIsolated { action() }
         }
     }

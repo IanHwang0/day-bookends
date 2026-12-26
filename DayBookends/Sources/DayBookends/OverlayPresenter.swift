@@ -94,7 +94,8 @@ final class OverlayPresenter: OverlayPresenting {
         model.note = note
         announce([lettering.text, note].compactMap { $0 }.joined(separator: ". "))
 
-        installMonitor(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] _ in
+        installMonitor(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] event in
+            guard Self.skipsMorning(event) else { return nil }
             self?.fireWritten()
             self?.leave(then: onFinished)
             return nil
@@ -113,6 +114,13 @@ final class OverlayPresenter: OverlayPresenting {
             self?.fireWritten()
             self?.leave(then: onFinished)
         }
+    }
+
+    /// A key still held from typing the password repeats into the greeting. Only a
+    /// new press means "skip".
+    static func skipsMorning(_ event: NSEvent) -> Bool {
+        // `isARepeat` raises an exception for anything but key events.
+        event.type != .keyDown || !event.isARepeat
     }
 
     // MARK: Night

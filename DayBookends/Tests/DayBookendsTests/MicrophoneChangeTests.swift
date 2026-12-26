@@ -12,8 +12,7 @@ import Testing
         let observer = NightListener.observeStop(of: engine) { stops += 1 }
         NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: other)
         NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: engine)
-        await eventually { stops == 1 }
-        #expect(stops == 1)
+        #expect(await eventually { stops == 1 })
         NotificationCenter.default.removeObserver(observer)
         NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: engine)
         #expect(stops == 1)
