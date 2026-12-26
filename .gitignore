@@ -1,0 +1,10 @@
+.build/
+.DS_Store
+.swiftpm/
+DerivedData/
+*.app
+*.dmg
+.env*
+*.pem
+*.key
+*.p12

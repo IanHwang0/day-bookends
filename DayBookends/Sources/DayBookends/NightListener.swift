@@ -1,0 +1,182 @@
+import AVFoundation
+import Speech
+
+/// Listens for a short sentence after the moon button is pressed.
+///
+/// Privacy rules built in:
+/// - The microphone is on only between `start` and `stop`, never in the background.
+/// - Recognition must run on the Mac itself (`requiresOnDeviceRecognition`).
+///   If the language can't be recognized on-device, it stops with an error
+///   instead of sending audio to a server.
+///
+/// macOS 26 adds SpeechAnalyzer; SFSpeechRecognizer still works there and on
+/// macOS 14-15, so this file uses it for one code path. Moving to SpeechAnalyzer
+/// later only touches `begin(localeID:)`.
+@MainActor
+final class NightListener {
+    enum ListenError: LocalizedError {
+        case missingUsageDescription
+        case speechDenied
+        case microphoneDenied
+        case recognizerUnavailable(String)
+        case onDeviceUnsupported(String)
+        case audio(String)
+        case noMicrophone
+
+        var errorDescription: String? {
+            switch self {
+            case .missingUsageDescription:
+                return "앱의 Info.plist에 마이크·음성 인식 설명이 없어요. README의 HostApp 설정을 확인해 주세요."
+            case .speechDenied:
+                return "음성 인식이 꺼져 있어요. 시스템 설정 > 개인정보 보호 및 보안 > 음성 인식에서 켜 주세요."
+            case .microphoneDenied:
+                return "마이크가 꺼져 있어요. 시스템 설정 > 개인정보 보호 및 보안 > 마이크에서 켜 주세요."
+            case .recognizerUnavailable(let id):
+                return "\(id) 음성 인식을 지금 쓸 수 없어요."
+            case .onDeviceUnsupported(let id):
+                return "\(id)는 이 맥에서 기기 내 인식을 지원하지 않아요. 설정에서 다른 언어를 골라 주세요."
+            case .audio(let detail):
+                return "마이크를 시작하지 못했어요. \(detail)"
+            case .noMicrophone:
+                return "연결된 마이크가 없어요. 마이크나 이어폰을 연결해 주세요."
+            }
+        }
+    }
+
+    private let engine = AVAudioEngine()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var recognitionTask: SFSpeechRecognitionTask?
+    private var timeoutTask: Task<Void, Never>?
+    private var onTranscript: ((String) -> Void)?
+    private var onFinish: ((Error?) -> Void)?
+    private(set) var isListening = false
+
+    /// Calls `onTranscript` with each partial transcript and `onFinish` once
+    /// when listening ends without `stop()` (timeout, error or final result).
+    func start(localeID: String,
+               timeout: TimeInterval = 8,
+               onTranscript: @escaping (String) -> Void,
+               onFinish: @escaping (Error?) -> Void) {
+        stop()
+        isListening = true
+        self.onTranscript = onTranscript
+        self.onFinish = onFinish
+
+        let info = Bundle.main.infoDictionary ?? [:]
+        guard info["NSMicrophoneUsageDescription"] != nil, info["NSSpeechRecognitionUsageDescription"] != nil else {
+            finish(ListenError.missingUsageDescription)
+            return
+        }
+
+        Task { [weak self] in
+            guard await NightListener.requestSpeechAuthorization() else {
+                self?.finish(ListenError.speechDenied)
+                return
+            }
+            guard await AVCaptureDevice.requestAccess(for: .audio) else {
+                self?.finish(ListenError.microphoneDenied)
+                return
+            }
+            guard let self, self.isListening else { return }
+            do {
+                try self.begin(localeID: localeID)
+                self.timeoutTask = Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+                    guard !Task.isCancelled else { return }
+                    self?.finish(nil)
+                }
+            } catch {
+                self.finish(error)
+            }
+        }
+    }
+
+    /// Stops without calling `onFinish`.
+    func stop() {
+        timeoutTask?.cancel()
+        timeoutTask = nil
+        if request != nil || engine.isRunning {
+            engine.stop()
+            engine.inputNode.removeTap(onBus: 0)
+        }
+        request?.endAudio()
+        request = nil
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        isListening = false
+        onTranscript = nil
+        onFinish = nil
+    }
+
+    private func finish(_ error: Error?) {
+        guard isListening else { return }
+        let callback = onFinish
+        stop()
+        callback?(error)
+    }
+
+    private func begin(localeID: String) throws {
+        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeID)), recognizer.isAvailable else {
+            throw ListenError.recognizerUnavailable(localeID)
+        }
+        guard recognizer.supportsOnDeviceRecognition else {
+            throw ListenError.onDeviceUnsupported(localeID)
+        }
+
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.requiresOnDeviceRecognition = true
+        request.shouldReportPartialResults = true
+        request.taskHint = .dictation
+        self.request = request
+
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        // A Mac mini or a closed MacBook with no headset has no input; installing a
+        // tap with a 0 Hz format would crash, so stop with a clear message instead.
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            self.request = nil
+            throw ListenError.noMicrophone
+        }
+        input.removeTap(onBus: 0)
+        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: NightListener.makeTapBlock(request))
+        engine.prepare()
+        do {
+            try engine.start()
+        } catch {
+            throw ListenError.audio(error.localizedDescription)
+        }
+
+        recognitionTask = recognizer.recognitionTask(
+            with: request,
+            resultHandler: NightListener.makeResultHandler { [weak self] text, isDone in
+                Task { @MainActor in
+                    guard let self, self.isListening else { return }
+                    if let text, !text.isEmpty { self.onTranscript?(text) }
+                    if isDone { self.finish(nil) }
+                }
+            })
+    }
+
+    // These two are built outside the main actor because the audio and speech
+    // frameworks call them on their own threads.
+
+    private nonisolated static func makeTapBlock(_ request: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
+        { buffer, _ in request.append(buffer) }
+    }
+
+    private nonisolated static func makeResultHandler(
+        _ deliver: @escaping @Sendable (String?, Bool) -> Void
+    ) -> (SFSpeechRecognitionResult?, Error?) -> Void {
+        { result, error in
+            deliver(result?.bestTranscription.formattedString, error != nil || (result?.isFinal ?? false))
+        }
+    }
+
+    private nonisolated static func requestSpeechAuthorization() async -> Bool {
+        await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { status in
+                continuation.resume(returning: status == .authorized)
+            }
+        }
+    }
+}

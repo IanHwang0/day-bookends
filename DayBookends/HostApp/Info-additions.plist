@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Add these keys to the notch app's Info.plist (Xcode: target > Info).
+  Without the two usage descriptions, Day Bookends refuses to listen instead
+  of crashing, and says so in the notch.
+-->
+<plist version="1.0">
+<dict>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>달 버튼을 누른 동안에만 "잘게" 같은 말을 듣기 위해 마이크를 써요.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>잘 거라는 말을 이 맥 안에서만 알아듣기 위해 음성 인식을 써요.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>"잘 자" 뒤에 맥을 끄도록 설정했을 때 시스템 이벤트에 종료를 요청해요.</string>
+    <key>LSUIElement</key>
+    <true/>
+</dict>
+</plist>

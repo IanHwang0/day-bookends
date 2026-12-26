@@ -1,0 +1,61 @@
+import Foundation
+import Combine
+import DayBookendsCore
+
+/// Everything the owner can change, saved in UserDefaults.
+@MainActor
+public final class DayBookendsSettings: ObservableObject {
+    public static let shared = DayBookendsSettings(defaults: .standard)
+
+    private enum Keys {
+        static let morningEnabled = "dayBookends.morningEnabled"
+        static let timeAwareGreeting = "dayBookends.timeAwareGreeting"
+        static let dayStartHour = "dayBookends.dayStartHour"
+        static let chimeEnabled = "dayBookends.chimeEnabled"
+        static let chimeVolume = "dayBookends.chimeVolume"
+        static let appsToLaunch = "dayBookends.appsToLaunch"
+        static let nightAction = "dayBookends.nightAction"
+        static let extraKeywords = "dayBookends.extraKeywords"
+        static let listeningLocaleID = "dayBookends.listeningLocaleID"
+        static let confirmSeconds = "dayBookends.confirmSeconds"
+    }
+
+    private let defaults: UserDefaults
+
+    @Published public var morningEnabled: Bool { didSet { defaults.set(morningEnabled, forKey: Keys.morningEnabled) } }
+    /// "good afternoon" / "good evening" when the first unlock is later in the day.
+    @Published public var timeAwareGreeting: Bool { didSet { defaults.set(timeAwareGreeting, forKey: Keys.timeAwareGreeting) } }
+    /// A new day starts at this hour (0...23).
+    @Published public var dayStartHour: Int { didSet { defaults.set(dayStartHour, forKey: Keys.dayStartHour) } }
+    @Published public var chimeEnabled: Bool { didSet { defaults.set(chimeEnabled, forKey: Keys.chimeEnabled) } }
+    @Published public var chimeVolume: Double { didSet { defaults.set(chimeVolume, forKey: Keys.chimeVolume) } }
+    /// File paths of .app bundles, opened in this order after the lettering.
+    @Published public var appsToLaunch: [String] { didSet { defaults.set(appsToLaunch, forKey: Keys.appsToLaunch) } }
+    @Published public var nightAction: NightAction { didSet { defaults.set(nightAction.rawValue, forKey: Keys.nightAction) } }
+    /// The owner's own words that also mean "I'm going to sleep".
+    @Published public var extraKeywords: [String] { didSet { defaults.set(extraKeywords, forKey: Keys.extraKeywords) } }
+    /// "ko-KR" or "en-US". English sleep words still work while listening in Korean
+    /// for many phrases, but recognition is best in the language you speak.
+    @Published public var listeningLocaleID: String { didSet { defaults.set(listeningLocaleID, forKey: Keys.listeningLocaleID) } }
+    /// Seconds the Cancel button stays up before the night action runs.
+    @Published public var confirmSeconds: Int { didSet { defaults.set(confirmSeconds, forKey: Keys.confirmSeconds) } }
+
+    public init(defaults: UserDefaults) {
+        self.defaults = defaults
+        morningEnabled = defaults.object(forKey: Keys.morningEnabled) as? Bool ?? true
+        timeAwareGreeting = defaults.object(forKey: Keys.timeAwareGreeting) as? Bool ?? true
+        dayStartHour = defaults.object(forKey: Keys.dayStartHour) as? Int ?? 4
+        chimeEnabled = defaults.object(forKey: Keys.chimeEnabled) as? Bool ?? true
+        chimeVolume = defaults.object(forKey: Keys.chimeVolume) as? Double ?? 0.6
+        appsToLaunch = defaults.stringArray(forKey: Keys.appsToLaunch) ?? []
+        nightAction = defaults.string(forKey: Keys.nightAction).flatMap(NightAction.init(rawValue:)) ?? .sleep
+        extraKeywords = defaults.stringArray(forKey: Keys.extraKeywords) ?? []
+        let systemIsKorean = Locale.preferredLanguages.first?.hasPrefix("ko") ?? false
+        listeningLocaleID = defaults.string(forKey: Keys.listeningLocaleID) ?? (systemIsKorean ? "ko-KR" : "en-US")
+        confirmSeconds = defaults.object(forKey: Keys.confirmSeconds) as? Int ?? 4
+    }
+
+    public var matcher: SleepIntentMatcher {
+        SleepIntentMatcher.withExtraKeywords(extraKeywords)
+    }
+}
