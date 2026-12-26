@@ -44,7 +44,10 @@ final class OverlayPresenter: OverlayPresenting {
     }
 
     let model = OverlayModel()
-    private var panels: [OverlayPanel] = []
+    private(set) var panels: [OverlayPanel] = []
+    /// True from `show` until the overlay closes, even while no display is
+    /// connected and there are no panels to draw it on.
+    private var isPresenting = false
     private var eventMonitor: Any?
     private var sequence: Task<Void, Never>?
     private var safety: Task<Void, Never>?
@@ -64,14 +67,17 @@ final class OverlayPresenter: OverlayPresenting {
 
     private let fixedTiming: Timing?
     private let putsWindowsOnScreen: Bool
+    private let screens: () -> [NSScreen]
     /// Speaks through VoiceOver; silent when it is off.
     private let announce: @MainActor (String) -> Void
 
     /// Tests pass short timing and keep the windows off screen.
     init(timing: Timing? = nil, putsWindowsOnScreen: Bool = true,
+         screens: @escaping () -> [NSScreen] = { NSScreen.screens },
          announce: @escaping @MainActor (String) -> Void = OverlayPresenter.speak) {
         fixedTiming = timing
         self.announce = announce
+        self.screens = screens
         self.putsWindowsOnScreen = putsWindowsOnScreen
     }
 
@@ -162,7 +168,7 @@ final class OverlayPresenter: OverlayPresenting {
     }
 
     func dismiss(then completion: @escaping () -> Void) {
-        if panels.isEmpty {
+        if !isPresenting {
             completion()
         } else {
             leave(then: completion)
@@ -174,13 +180,13 @@ final class OverlayPresenter: OverlayPresenting {
         closeImmediately()
     }
 
-    var isShowing: Bool { !panels.isEmpty }
+    var isShowing: Bool { isPresenting }
 
     /// A display was plugged in, unplugged or rearranged while the overlay was up:
     /// rebuild the windows so every current screen is covered and none is left
     /// floating on a screen that no longer exists.
     func screensChanged() {
-        guard !panels.isEmpty, !isLeaving else { return }
+        guard isPresenting, !isLeaving else { return }
         panels.forEach { $0.orderOut(nil) }
         panels.removeAll()
         makePanels()
@@ -212,6 +218,7 @@ final class OverlayPresenter: OverlayPresenting {
         } else {
             previousApp = carriedApp
         }
+        isPresenting = true
         makePanels()
         guard putsWindowsOnScreen else {
             model.phase = .visible
@@ -222,13 +229,13 @@ final class OverlayPresenter: OverlayPresenting {
 
         // Next run loop turn, so the fade-in animates from hidden.
         DispatchQueue.main.async { [weak self] in
-            guard let self, !self.panels.isEmpty, !self.isLeaving else { return }
+            guard let self, self.isPresenting, !self.isLeaving else { return }
             self.model.phase = .visible
         }
     }
 
     private func makePanels() {
-        for screen in NSScreen.screens {
+        for screen in screens() {
             let panel = OverlayPanel(
                 contentRect: screen.frame,
                 styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
@@ -249,7 +256,7 @@ final class OverlayPresenter: OverlayPresenting {
     }
 
     private func leave(then completion: @escaping () -> Void) {
-        guard !panels.isEmpty else { return }
+        guard isPresenting else { return }
         leaveCompletions.append(completion)
         guard !isLeaving else { return }
         sequence?.cancel()
@@ -281,13 +288,14 @@ final class OverlayPresenter: OverlayPresenting {
         sequence?.cancel()
         safety?.cancel()
         removeMonitor()
-        let hadPanels = !panels.isEmpty
+        let wasPresenting = isPresenting
+        isPresenting = false
         panels.forEach { $0.orderOut(nil) }
         panels.removeAll()
         model.phase = .hidden
         // Without this, the keyboard stays with this background app and the
         // owner's next keystrokes go nowhere.
-        if hadPanels, putsWindowsOnScreen, let app = previousApp, !app.isTerminated {
+        if wasPresenting, putsWindowsOnScreen, let app = previousApp, !app.isTerminated {
             _ = app.activate(options: [])
         }
         previousApp = nil

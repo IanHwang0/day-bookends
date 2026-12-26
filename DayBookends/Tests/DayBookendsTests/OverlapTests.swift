@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import DayBookends
 @testable import DayBookendsCore
@@ -50,5 +50,46 @@ import Testing
         rig.controller.goodNightNow()
         #expect(rig.controller.nightState == .confirming(secondsLeft: 10))
         #expect(await eventually { rig.power.performed == [.sleep] })
+    }
+
+    @Test func aMorningPreviewStaysQuietWhileTheMoonIsListening() {
+        let rig = Rig()
+        rig.controller.startListening()
+        rig.controller.previewMorning()
+        #expect(rig.presenter.morningNotes.isEmpty)
+    }
+}
+
+/// Right after a wake there can be a moment with no display at all.
+@MainActor
+@Suite struct NoScreenTests {
+    private let quick = OverlayPresenter.Timing(appear: 0.02, write: 0.02, hold: 0.02, leave: 0.02, hardLimit: 1)
+
+    @Test func theMorningStillFinishes() async {
+        _ = NSApplication.shared
+        let presenter = OverlayPresenter(timing: quick, putsWindowsOnScreen: false, screens: { [] }, announce: { _ in })
+        var written = 0
+        var finished = 0
+        presenter.presentMorning(lettering: .empty, note: nil, onWritten: { written += 1 }, onFinished: { finished += 1 })
+        #expect(await eventually { finished == 1 })
+        await pause(0.1)
+        #expect(written == 1)
+        #expect(finished == 1)
+        #expect(!presenter.isShowing)
+    }
+
+    @Test(.enabled(if: !NSScreen.screens.isEmpty))
+    func theGoodNightScreenAppearsOnceADisplayIsBack() {
+        _ = NSApplication.shared
+        var screens: [NSScreen] = []
+        let presenter = OverlayPresenter(timing: quick, putsWindowsOnScreen: false, screens: { screens }, announce: { _ in })
+        presenter.presentNight(lettering: .empty, countdown: 2, actionLabel: "", onCancel: {})
+        #expect(presenter.panels.isEmpty)
+        screens = NSScreen.screens
+        presenter.screensChanged()
+        #expect(presenter.panels.count == screens.count)
+        presenter.closeNow()
+        presenter.screensChanged()
+        #expect(presenter.panels.isEmpty)
     }
 }

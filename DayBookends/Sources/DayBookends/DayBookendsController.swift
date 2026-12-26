@@ -132,6 +132,8 @@ public final class DayBookendsController: ObservableObject {
 
     /// Plays the greeting now, without opening apps or touching "already greeted today".
     public func previewMorning() {
+        // Its chime would go straight into the microphone.
+        if case .listening = nightState { return }
         showMorning(at: Date(), opensApps: false)
     }
 

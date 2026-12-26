@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 114 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 117 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds. Hovering and clicking on the real screen is not checked yet.
 - **In progress:** Improvement rounds on good morning / good night.
 - **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
@@ -26,3 +26,4 @@
 - 2026-12-27: Round 11: with VoiceOver on, the good night countdown is always 10 seconds, so there is time to hear how to cancel (not tried with VoiceOver on yet).
 - 2026-12-27: Round 12: understands more everyday sentences ("잘 거예요", "자려고", "자야 돼", "time for bed") and no longer takes "잘 자고 일어났어" or "how did you sleep" for good night. Text only, not a real voice.
 - 2026-12-27: Round 13: settings say when a morning app can no longer be found (before, it was skipped silently). Checked in a settings snapshot.
+- 2026-12-27: Round 14: with no display connected for a moment, the morning greeting still finishes (before, later greetings stayed blocked until the next sleep) and the overlay appears once a display is back; the morning preview no longer chimes into the listening microphone. Reproduced with fakes, not by unplugging a real display.
