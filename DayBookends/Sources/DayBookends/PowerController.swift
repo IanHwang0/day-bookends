@@ -5,14 +5,16 @@ import DayBookendsCore
 /// (Developer ID distribution); see the README.
 @MainActor
 final class PowerController: PowerPerforming {
-    enum PowerError: LocalizedError {
+    enum PowerError: LocalizedError, Equatable {
         case processFailed(String)
+        case notPermitted
         case appleScript(String)
 
         var errorDescription: String? {
             switch self {
             case .processFailed(let detail): return "잠자기 명령을 실행하지 못했어요. \(detail)"
-            case .appleScript(let detail): return "맥을 끄지 못했어요. 시스템 설정 > 개인정보 보호 및 보안 > 자동화에서 허용해 주세요. (\(detail))"
+            case .notPermitted: return "맥을 끄지 못했어요. 시스템 설정 > 개인정보 보호 및 보안 > 자동화에서 허용해 주세요."
+            case .appleScript(let detail): return "맥을 끄지 못했어요. \(detail)"
             }
         }
     }
@@ -24,12 +26,20 @@ final class PowerController: PowerPerforming {
             guard status == 0 else { throw PowerError.processFailed("(코드 \(status))") }
         case .appleScript(let source):
             var errorInfo: NSDictionary?
-            NSAppleScript(source: source)?.executeAndReturnError(&errorInfo)
-            if let errorInfo {
-                let message = errorInfo[NSAppleScript.errorMessage] as? String ?? "Apple Event error"
-                throw PowerError.appleScript(message)
+            guard let script = NSAppleScript(source: source) else {
+                throw PowerError.appleScript("종료 명령을 만들지 못했어요.")
             }
+            script.executeAndReturnError(&errorInfo)
+            if let errorInfo { throw Self.problem(from: errorInfo) }
         }
+    }
+
+    /// Only a refused permission sends the owner to System Settings.
+    static func problem(from errorInfo: NSDictionary) -> PowerError {
+        let code = errorInfo[NSAppleScript.errorNumber] as? Int
+        if code == Int(errAEEventNotPermitted) { return .notPermitted }
+        let message = errorInfo[NSAppleScript.errorMessage] as? String ?? "알 수 없는 오류"
+        return .appleScript(code.map { "\(message) (코드 \($0))" } ?? message)
     }
 
     /// Runs a tool and returns its exit status without blocking the main thread.

@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 133 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 135 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds; the Round 20 build ran 45 s the same way. Hovering and clicking on the real screen is not checked yet.
 - **In progress:** Improvement rounds on good morning / good night.
 - **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
@@ -36,3 +36,4 @@
 - 2026-12-27: Round 20: the speech recognizer is held while listening (precaution, no failure was seen; not tried with a real microphone). The current JihuNotch build was launched for 45 s with `--no-greetings`: no crash or console output, 0.00 s of CPU time over 40 idle seconds, about 17 MB. Nothing was clicked, and greetings stayed off.
 - 2026-12-27: Round 21: when good night is not understood, the message shows what was heard (last 20 characters) and what to say; silence has its own message. Tested with made-up transcripts, not real speech.
 - 2026-12-27: Round 22: that message suggests "good night" when the listening language is English, "잘게" when Korean.
+- 2026-12-27: Round 23: a failed shutdown sends the owner to the Automation settings only when macOS refused permission (-1743); other failures show their own message and code. Tested with made-up error reports; no shutdown was run.
