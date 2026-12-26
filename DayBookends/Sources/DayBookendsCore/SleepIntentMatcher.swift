@@ -51,6 +51,27 @@ public struct SleepIntentMatcher: Sendable, Equatable {
         return SleepIntentMatcher(keywords: all)
     }
 
+    /// Why a word the owner wants to add would not work.
+    public enum WordProblem: Equatable, Sendable {
+        /// Nothing in it can be heard, such as "!!".
+        case empty
+        /// One Korean syllable starts too many other words: "자" would also hear "자동차".
+        case tooShort
+        /// It contains a "not sleeping" phrase, and those always win.
+        case negated
+        /// It already works.
+        case known
+    }
+
+    /// Checks a new word against everything this matcher already understands.
+    public func problem(adding word: String) -> WordProblem? {
+        let normalized = Self.normalize(word)
+        if normalized.isEmpty { return .empty }
+        if Self.containsHangul(normalized), normalized.count == 1 { return .tooShort }
+        if !SleepIntentMatcher(keywords: [word], negations: negations).matches(word) { return .negated }
+        return matches(word) ? .known : nil
+    }
+
     /// Lowercases, turns punctuation into spaces and collapses runs of spaces.
     public static func normalize(_ text: String) -> String {
         let lowered = text.lowercased()

@@ -29,7 +29,8 @@ struct SnapshotTests {
         }
         let rig = Rig()
         rig.settings.appsToLaunch = ["/System/Applications/Notes.app", "/Applications/Moved Away.app"]
-        try await save(DayBookendsSettingsView(controller: rig.controller), size: CGSize(width: 520, height: 900),
+        rig.settings.extraKeywords = ["꿀잠", "lights out"]
+        try await save(DayBookendsSettingsView(controller: rig.controller), size: CGSize(width: 520, height: 1500),
                        after: {}, to: folder.appendingPathComponent("settings.png"))
     }
 

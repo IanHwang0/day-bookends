@@ -9,6 +9,7 @@ public struct DayBookendsSettingsView: View {
     @ObservedObject private var settings: DayBookendsSettings
     @ObservedObject private var controller: DayBookendsController
     @State private var newKeyword = ""
+    @State private var keywordError: String?
     @State private var loginError: String?
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
 
@@ -64,6 +65,7 @@ public struct DayBookendsSettingsView: View {
                             Image(systemName: "minus.circle")
                         }
                         .buttonStyle(.borderless)
+                        .accessibilityLabel("\(FileManager.default.displayName(atPath: path)) 지우기")
                     }
                 }
                 .onMove { from, to in settings.appsToLaunch.move(fromOffsets: from, toOffset: to) }
@@ -97,11 +99,25 @@ public struct DayBookendsSettingsView: View {
                     Button("추가", action: addKeyword)
                         .disabled(newKeyword.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                if !settings.extraKeywords.isEmpty {
-                    Text("추가한 말: " + settings.extraKeywords.joined(separator: ", "))
-                        .foregroundStyle(.secondary)
-                    Button("추가한 말 모두 지우기") { settings.extraKeywords.removeAll() }
+                .onChange(of: newKeyword) { _, text in
+                    // Adding a word empties the field; keep quiet then too.
+                    if !text.isEmpty { keywordError = nil }
+                }
+                if let keywordError {
+                    Text(keywordError).font(.caption).foregroundStyle(.red)
+                }
+                ForEach(settings.extraKeywords, id: \.self) { word in
+                    HStack {
+                        Text(word)
+                        Spacer()
+                        Button(role: .destructive) {
+                            settings.extraKeywords.removeAll { $0 == word }
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
                         .buttonStyle(.borderless)
+                        .accessibilityLabel("\(word) 지우기")
+                    }
                 }
                 HStack {
                     Button("듣기 시험") { controller.startListening(dryRun: true) }
@@ -178,9 +194,23 @@ public struct DayBookendsSettingsView: View {
 
     private func addKeyword() {
         let word = newKeyword.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !word.isEmpty, !settings.extraKeywords.contains(word) else { return }
+        guard !word.isEmpty else { return }
+        if let problem = settings.matcher.problem(adding: word) {
+            keywordError = Self.explain(problem)
+            return
+        }
+        keywordError = nil
         settings.extraKeywords.append(word)
         newKeyword = ""
+    }
+
+    static func explain(_ problem: SleepIntentMatcher.WordProblem) -> String {
+        switch problem {
+        case .empty: return "글자가 있는 말을 적어 주세요."
+        case .tooShort: return "한 글자는 다른 말에도 반응해요. 두 글자 이상으로 적어 주세요."
+        case .negated: return "안 자겠다는 뜻이 들어 있어서 쓸 수 없어요."
+        case .known: return "이미 알아듣는 말이에요."
+        }
     }
 
     private func openPrivacyPane(_ anchor: String) {

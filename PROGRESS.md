@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 121 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 127 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds. Hovering and clicking on the real screen is not checked yet.
 - **In progress:** Improvement rounds on good morning / good night.
 - **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
@@ -30,3 +30,4 @@
 - 2026-12-27: Round 15: failure messages are no longer cut off in the notch card (3 lines; checked in before/after pictures), stay 5 to 12 s depending on length instead of always 5 s, and are sent to VoiceOver once (tested with a fake, not heard).
 - 2026-12-27: One test run failed with 22 issues while the Mac was very busy. A 4 s main-thread stall reproduced it. The test wait helper now counts turns instead of clock time.
 - 2026-12-27: Round 16: when the Mac freezes for more than 3 s during the countdown, good night is still cancelled but now says why (before, it vanished silently). A Mac that really slept stays quiet, told apart by awake time. Tests use a fake clock and passed 6 of 6 runs with a forced 4 s stall. Not tried with a real freeze or a real lid close.
+- 2026-12-27: Round 17: "내 말 추가" now refuses words that cannot work or are risky (one Korean syllable such as "자", which also hears "자동차"; words with a negation; words already known) and says why. Added words can be deleted one at a time. List checked in a picture; the red reason line and clicks were not tried on screen. Words added before this round are not rechecked.
