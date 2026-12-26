@@ -70,6 +70,19 @@ import Testing
         #expect(rig.spoken.lines == [NightListener.ListenError.microphoneDenied.localizedDescription])
     }
 
+    @Test func aFailedGoodNightKeepsTheEarlierRecord() async {
+        let rig = Rig()
+        let earlier = Date().addingTimeInterval(-1200)
+        rig.store.lastGoodNightAt = earlier
+        rig.store.restStartedAt = earlier
+        rig.power.error = NSError(domain: "test", code: 1)
+        rig.controller.goodNightNow()
+        #expect(await eventually { if case .failed = rig.controller.nightState { true } else { false } })
+        #expect(rig.power.performed.count == 1)
+        #expect(rig.store.lastGoodNightAt == earlier)
+        #expect(rig.store.restStartedAt == earlier)
+    }
+
     @Test func aFrozenMacCancelsAndSaysSo() async {
         let rig = Rig(tick: 0.05)
         rig.controller.goodNightNow()

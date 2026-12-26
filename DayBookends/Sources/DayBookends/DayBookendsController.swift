@@ -358,16 +358,22 @@ public final class DayBookendsController: ObservableObject {
                 return
             }
             // Recorded before acting: the next wake within a few hours is not a morning.
+            let earlier = (night: self.store.lastGoodNightAt, rest: self.store.restStartedAt)
             self.store.lastGoodNightAt = Date()
             self.store.restStartedAt = self.store.lastGoodNightAt
+            let mine = self.store.lastGoodNightAt
             self.bedtime.refresh()
             Task {
                 do {
                     try await self.power.perform(action)
                     if self.nightRun == run { self.nightState = .idle }
                 } catch {
-                    self.store.lastGoodNightAt = nil
-                    self.store.restStartedAt = nil
+                    // This good night did not happen, but one before it may have.
+                    // A newer one that already wrote its own time is left alone.
+                    if self.store.lastGoodNightAt == mine {
+                        self.store.lastGoodNightAt = earlier.night
+                        self.store.restStartedAt = earlier.rest
+                    }
                     self.bedtime.refresh()
                     if self.nightRun == run { self.fail(error.localizedDescription) }
                 }
