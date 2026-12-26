@@ -17,6 +17,7 @@ final class FakePresenter: OverlayPresenting {
     func presentMorning(lettering: Lettering, note: String?, onWritten: @escaping () -> Void, onFinished: @escaping () -> Void) {
         isShowing = true
         morningNotes.append(note)
+        pendingWritten = onWritten
     }
 
     func presentNight(lettering: Lettering, countdown: Int, actionLabel: String, onCancel: @escaping () -> Void) {
@@ -38,10 +39,19 @@ final class FakePresenter: OverlayPresenting {
         waiting.forEach { $0() }
     }
 
+    private var pendingWritten: (() -> Void)?
+    /// The words are on screen. Runs once, like the real one.
+    func finishWriting() {
+        let written = pendingWritten
+        pendingWritten = nil
+        written?()
+    }
+
     // Keeps the completions on purpose: the controller has to be safe even if a
     // late one still arrives.
     func closeNow() {
         closeNowCount += 1
+        finishWriting()
         isShowing = false
     }
 

@@ -118,7 +118,8 @@ public final class DayBookendsController: ObservableObject {
             // Never listen behind the lock screen. A countdown goes on: the owner
             // has already said good night, and locking first fits that.
             pendingGreetTask?.cancel()
-            if case .listening = nightState { abortForAway() }
+            // A greeting must not play to a locked screen either.
+            if case .listening = nightState { abortForAway() } else if unseenGreeting != nil { abortForAway() }
         case .screensChanged:
             presenter.screensChanged()
         case .clockChanged:
@@ -135,8 +136,17 @@ public final class DayBookendsController: ObservableObject {
         }
     }
 
+    /// What the store held before today's greeting, until its words are on screen.
+    private var unseenGreeting: (dayKey: String?, restStartedAt: Date?)?
+
     private func abortForAway() {
         nightRun += 1
+        // The owner left before the words were written, so greet again next time.
+        if let unseen = unseenGreeting {
+            unseenGreeting = nil
+            store.lastGreetingDayKey = unseen.dayKey
+            store.restStartedAt = unseen.restStartedAt
+        }
         listener.stop()
         settleTask?.cancel()
         countdownTask?.cancel()
@@ -190,12 +200,14 @@ public final class DayBookendsController: ObservableObject {
             session: session)
         else { return }
         // Saved before showing, so a crash can never replay it in a loop.
+        let earlier = (dayKey: store.lastGreetingDayKey, restStartedAt: store.restStartedAt)
         store.lastGreetingDayKey = gate.dayKey(for: now)
-        showMorning(at: now)
+        if showMorning(at: now) { unseenGreeting = earlier }
     }
 
-    private func showMorning(at date: Date, opensApps: Bool = true) {
-        guard !isShowingOverlay else { return }
+    @discardableResult
+    private func showMorning(at date: Date, opensApps: Bool = true) -> Bool {
+        guard !isShowingOverlay else { return false }
         isShowingOverlay = true
         let hour = Calendar.current.component(.hour, from: date)
         let text = GreetingPhrase.firstUnlockText(hour: hour, timeAware: settings.timeAwareGreeting)
@@ -206,8 +218,12 @@ public final class DayBookendsController: ObservableObject {
         presenter.presentMorning(
             lettering: LetteringLibrary.firstUnlock(text: text),
             note: settings.showsRest ? RestNote.text(restStartedAt: store.restStartedAt, now: date) : nil,
-            onWritten: { AppLauncher.openMorningApps(apps) },
+            onWritten: { [weak self] in
+                self?.unseenGreeting = nil
+                AppLauncher.openMorningApps(apps)
+            },
             onFinished: { [weak self] in self?.isShowingOverlay = false })
+        return true
     }
 
     // MARK: Night
@@ -323,6 +339,7 @@ public final class DayBookendsController: ObservableObject {
         nightRun += 1
         countdownTask?.cancel()
         resetTask?.cancel()
+        unseenGreeting = nil
         isShowingOverlay = true
         if settings.chimeEnabled {
             chime.play(volume: settings.chimeVolume * 0.7)
