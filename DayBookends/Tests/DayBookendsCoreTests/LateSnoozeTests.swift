@@ -31,4 +31,15 @@ struct LateSnoozeTests {
         let decision = plan.decide(now: at(27, 23, 10), handled: nil, snoozedUntil: at(28, 23, 15), lastGoodNightAt: nil)
         #expect(decision == .show(until: at(28, 2, 0)))
     }
+
+    /// "Not tonight" was pressed while the clock was wrongly set to a later day.
+    @Test func anAnswerFromTheFutureIsIgnored() {
+        let decision = plan.decide(now: at(27, 23, 10), handled: at(30, 23, 0), snoozedUntil: nil, lastGoodNightAt: nil)
+        #expect(decision == .show(until: at(28, 2, 0)))
+    }
+
+    @Test func tonightsAnswerStillCounts() {
+        let decision = plan.decide(now: at(27, 23, 0), handled: at(27, 23, 0), snoozedUntil: nil, lastGoodNightAt: nil)
+        #expect(decision == .wait(until: at(28, 23, 0)))
+    }
 }

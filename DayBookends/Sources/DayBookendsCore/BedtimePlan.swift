@@ -44,7 +44,7 @@ public struct BedtimePlan: Sendable {
         let end = bedtime.addingTimeInterval(window)
         let next = nextBedtime(now: now)
         guard now < end else { return .wait(until: next) }
-        if let handled, handled >= bedtime { return .wait(until: next) }
+        if let handled, handled >= bedtime, handled <= now { return .wait(until: next) }
         if let lastGoodNightAt, lastGoodNightAt <= now, lastGoodNightAt >= bedtime.addingTimeInterval(-window) {
             return .wait(until: next)
         }

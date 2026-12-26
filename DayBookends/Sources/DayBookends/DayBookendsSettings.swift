@@ -26,9 +26,9 @@ public final class DayBookendsSettings: ObservableObject {
     private let defaults: UserDefaults
 
     @Published public var morningEnabled: Bool { didSet { defaults.set(morningEnabled, forKey: Keys.morningEnabled) } }
-    /// "good afternoon" / "good evening" when the first unlock is later in the day.
     /// Shows how long it has been since good night.
     @Published public var showsRest: Bool { didSet { defaults.set(showsRest, forKey: Keys.showsRest) } }
+    /// "good afternoon" / "good evening" when the first unlock is later in the day.
     @Published public var timeAwareGreeting: Bool { didSet { defaults.set(timeAwareGreeting, forKey: Keys.timeAwareGreeting) } }
     /// A new day starts at this hour (0...23).
     @Published public var dayStartHour: Int { didSet { defaults.set(dayStartHour, forKey: Keys.dayStartHour) } }
