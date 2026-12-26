@@ -224,5 +224,15 @@ let external = ScreenShape(frame: CGRect(x: 1710, y: 0, width: 1920, height: 108
                     .write(to: URL(fileURLWithPath: folder).appendingPathComponent(name))
             }
         }
+        // The longest thing the card ever has to say.
+        let message = "맥을 끄지 못했어요. 시스템 설정 > 개인정보 보호 및 보안 > 자동화에서 허용해 주세요. (Not authorized to send Apple events to System Events.)"
+        let failed = AnyView(DayBookendsCard(controller: shared, bedtime: shared.bedtime, forcedState: .failed(message)))
+        model.stage = .expanded
+        let renderer = ImageRenderer(content: NotchView(model: model, cards: [failed], onClick: {})
+            .frame(width: 520, height: 170).background(Color(white: 0.55)))
+        renderer.scale = 2
+        let image = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
+        try image.representation(using: .png, properties: [:])?
+            .write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(shape == macBook ? "notch" : "pill")-failed.png"))
     }
 }

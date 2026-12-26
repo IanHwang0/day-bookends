@@ -36,6 +36,7 @@ public final class DayBookendsController: ObservableObject {
     private let power: PowerPerforming
     private let countdownTick: TimeInterval
     private let isVoiceOverOn: () -> Bool
+    private let announce: @MainActor (String) -> Void
     private let settler = TranscriptSettler()
     private var started = false
     /// Changes whenever a good night starts, is cancelled or is interrupted. The
@@ -53,7 +54,8 @@ public final class DayBookendsController: ObservableObject {
 
     init(settings: DayBookendsSettings, store: GreetingStore, presenter: OverlayPresenting,
          listener: NightListening, power: PowerPerforming, countdownTick: TimeInterval = 1,
-         isVoiceOverOn: @escaping () -> Bool = { NSWorkspace.shared.isVoiceOverEnabled }) {
+         isVoiceOverOn: @escaping () -> Bool = { NSWorkspace.shared.isVoiceOverEnabled },
+         announce: @escaping @MainActor (String) -> Void = OverlayPresenter.speak) {
         self.settings = settings
         self.store = store
         bedtime = BedtimeReminder(settings: settings, store: store)
@@ -62,6 +64,7 @@ public final class DayBookendsController: ObservableObject {
         self.power = power
         self.countdownTick = countdownTick
         self.isVoiceOverOn = isVoiceOverOn
+        self.announce = announce
     }
 
     // MARK: Lifecycle
@@ -358,11 +361,18 @@ public final class DayBookendsController: ObservableObject {
         }
     }
 
+    /// Long enough to read where in System Settings to go.
+    static func readingTime(_ message: String) -> TimeInterval {
+        min(max(5, Double(message.count) * 0.15), 12)
+    }
+
     private func fail(_ message: String) {
         nightState = .failed(message)
+        announce(message)
         resetTask?.cancel()
+        let seconds = Self.readingTime(message)
         resetTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled, let self, case .failed = self.nightState else { return }
             self.nightState = .idle
         }

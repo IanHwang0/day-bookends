@@ -60,6 +60,24 @@ import Testing
     }
 }
 
+/// Telling the owner why good night did not happen.
+@MainActor
+@Suite struct FailureMessageTests {
+    @Test func aFailureIsSpokenOnce() {
+        let rig = Rig()
+        rig.controller.startListening()
+        rig.listener.onFinish?(NightListener.ListenError.microphoneDenied)
+        #expect(rig.spoken.lines == [NightListener.ListenError.microphoneDenied.localizedDescription])
+    }
+
+    @Test func longerMessagesStayLonger() {
+        #expect(DayBookendsController.readingTime("짧아요") == 5)
+        let long = NightListener.ListenError.speechDenied.localizedDescription
+        #expect(DayBookendsController.readingTime(long) > 7)
+        #expect(DayBookendsController.readingTime(String(repeating: "가", count: 500)) == 12)
+    }
+}
+
 /// Right after a wake there can be a moment with no display at all.
 @MainActor
 @Suite struct NoScreenTests {

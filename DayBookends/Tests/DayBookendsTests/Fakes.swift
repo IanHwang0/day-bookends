@@ -93,6 +93,12 @@ final class MemoryDefaults: UserDefaults {
     override func removeObject(forKey key: String) { values[key] = nil }
 }
 
+/// What VoiceOver would have said.
+@MainActor
+final class Spoken {
+    var lines: [String] = []
+}
+
 /// A controller wired to fakes, with its own throwaway settings.
 @MainActor
 final class Rig {
@@ -102,22 +108,27 @@ final class Rig {
     let store = InMemoryGreetingStore()
     let settings: DayBookendsSettings
     let controller: DayBookendsController
+    let spoken: Spoken
 
     init(tick: TimeInterval = 0.01, voiceOver: Bool = false) {
         settings = DayBookendsSettings(defaults: MemoryDefaults())
         settings.chimeEnabled = false
         settings.confirmSeconds = 2
+        let spoken = Spoken()
+        self.spoken = spoken
         controller = DayBookendsController(settings: settings, store: store, presenter: presenter,
                                            listener: listener, power: power, countdownTick: tick,
-                                           isVoiceOverOn: { voiceOver })
+                                           isVoiceOverOn: { voiceOver },
+                                           announce: { spoken.lines.append($0) })
     }
 }
 
 /// Waits until `condition` holds, for at most `timeout` seconds.
 @MainActor
 func eventually(timeout: Double = 3, _ condition: () -> Bool) async -> Bool {
-    let end = Date().addingTimeInterval(timeout)
-    while Date() < end {
+    // Counts turns, not clock time: when a busy Mac stalls the main thread, the
+    // code under test has not had its turn either, and the clock alone would fail it.
+    for _ in 0..<Int(timeout / 0.005) {
         if condition() { return true }
         try? await Task.sleep(nanoseconds: 5_000_000)
     }

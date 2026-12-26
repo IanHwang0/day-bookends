@@ -55,8 +55,11 @@ struct DayBookendsCard: View {
     var now = Date()
     /// For pictures in tests.
     var forcesBedtime = false
+    var forcedState: DayBookendsController.NightState?
 
-    private var asksForBed: Bool { (bedtime.isDue || forcesBedtime) && controller.nightState == .idle }
+    private var state: DayBookendsController.NightState { forcedState ?? controller.nightState }
+
+    private var asksForBed: Bool { (bedtime.isDue || forcesBedtime) && state == .idle }
 
     var body: some View {
         HStack(spacing: 14) {
@@ -71,10 +74,11 @@ struct DayBookendsCard: View {
                     }
                     .padding(.top, 2)
                 } else {
-                    Text(Self.status(controller.nightState))
+                    Text(Self.status(state))
                         .font(.system(size: 12))
                         .foregroundStyle(.white.opacity(0.65))
-                        .lineLimit(2)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.85)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

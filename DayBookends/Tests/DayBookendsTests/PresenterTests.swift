@@ -74,7 +74,7 @@ struct PresenterTests {
 
     @Test func voiceOverHearsHowToCancelFirst() {
         var spoken: [String] = []
-        let presenter = OverlayPresenter(timing: .init(), putsWindowsOnScreen: false) { spoken.append($0) }
+        let presenter = OverlayPresenter(timing: .init(), putsWindowsOnScreen: false, announce: { spoken.append($0) })
         presenter.presentNight(lettering: .empty, countdown: 4, actionLabel: "잠들어요", onCancel: {})
         presenter.closeNow()
         #expect(spoken.count == 1)
