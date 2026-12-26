@@ -57,13 +57,18 @@ public enum AppLaunchPlan {
             while p.count > 1 && p.hasSuffix("/") { p.removeLast() }
             return p
         }
-        let runningClean = Set(running.map(clean))
+        /// For comparing only: the same app reached through a symlink is one app.
+        func identity(_ path: String) -> String {
+            URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+        }
+        let runningApps = Set(running.map { identity(clean($0)) })
         var seen = Set<String>()
         var result: [String] = []
         for raw in requested {
             let path = clean(raw)
-            guard !path.isEmpty, !seen.contains(path), !runningClean.contains(path) else { continue }
-            seen.insert(path)
+            guard !path.isEmpty else { continue }
+            let app = identity(path)
+            guard !runningApps.contains(app), seen.insert(app).inserted else { continue }
             result.append(path)
         }
         return result

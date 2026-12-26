@@ -28,20 +28,34 @@ public final class DayBookendsController: ObservableObject {
     public let settings: DayBookendsSettings
     private let store: GreetingStore
     private let monitor = SystemEventMonitor()
-    private let presenter = OverlayPresenter()
+    private let presenter: OverlayPresenting
     private let chime = ChimePlayer()
-    private let listener = NightListener()
-    private let power = PowerController()
+    private let listener: NightListening
+    private let power: PowerPerforming
+    private let countdownTick: TimeInterval
     private let settler = TranscriptSettler()
     private var started = false
+    /// Changes whenever a good night starts, is cancelled or is interrupted. The
+    /// power action runs only if this is still the good night that asked for it.
+    private var nightRun = 0
     private var countdownTask: Task<Void, Never>?
     private var settleTask: Task<Void, Never>?
     private var resetTask: Task<Void, Never>?
     private var pendingGreetTask: Task<Void, Never>?
 
-    public init(settings: DayBookendsSettings, store: GreetingStore) {
+    public convenience init(settings: DayBookendsSettings, store: GreetingStore) {
+        self.init(settings: settings, store: store, presenter: OverlayPresenter(),
+                  listener: NightListener(), power: PowerController())
+    }
+
+    init(settings: DayBookendsSettings, store: GreetingStore, presenter: OverlayPresenting,
+         listener: NightListening, power: PowerPerforming, countdownTick: TimeInterval = 1) {
         self.settings = settings
         self.store = store
+        self.presenter = presenter
+        self.listener = listener
+        self.power = power
+        self.countdownTick = countdownTick
     }
 
     // MARK: Lifecycle
@@ -59,10 +73,11 @@ public final class DayBookendsController: ObservableObject {
     public func stop() {
         monitor.stop()
         pendingGreetTask?.cancel()
+        abortForAway()
         started = false
     }
 
-    private func handle(_ event: SystemEventMonitor.Event) {
+    func handle(_ event: SystemEventMonitor.Event) {
         switch event {
         case .screenUnlocked, .sessionBecameActive:
             // A short delay lets the desktop finish drawing and lets the unlock,
@@ -91,15 +106,14 @@ public final class DayBookendsController: ObservableObject {
     }
 
     private func abortForAway() {
+        nightRun += 1
         listener.stop()
         settleTask?.cancel()
         countdownTask?.cancel()
         countdownTask = nil
         presenter.closeNow()
         isShowingOverlay = false
-        if nightState != .acting {
-            nightState = .idle
-        }
+        nightState = .idle
     }
 
     // MARK: Morning
@@ -159,8 +173,14 @@ public final class DayBookendsController: ObservableObject {
         }
     }
 
-    /// Listens for up to 8 seconds for a sleep phrase.
-    public func startListening() {
+    /// Listens for up to 8 seconds for a sleep phrase. With `dryRun`, a match
+    /// shows the good night screen but the Mac stays awake.
+    public func startListening(dryRun: Bool = false) {
+        // The settings test button must not talk over a real countdown.
+        switch nightState {
+        case .confirming, .acting: return
+        case .idle, .listening, .failed: break
+        }
         resetTask?.cancel()
         settleTask?.cancel()
         listener.stop()
@@ -168,10 +188,11 @@ public final class DayBookendsController: ObservableObject {
         let matcher = settings.matcher
         listener.start(
             localeID: settings.listeningLocaleID,
+            timeout: 8,
             onTranscript: { [weak self] text in
                 guard let self, case .listening = self.nightState else { return }
                 self.nightState = .listening(transcript: text)
-                self.considerTranscript(text, changedAt: Date(), matcher: matcher)
+                self.considerTranscript(text, changedAt: Date(), matcher: matcher, dryRun: dryRun)
             },
             onFinish: { [weak self] error in
                 guard let self, case .listening(let last) = self.nightState else { return }
@@ -180,7 +201,7 @@ public final class DayBookendsController: ObservableObject {
                     self.fail(error.localizedDescription)
                 } else if matcher.matches(last) {
                     // Recognition ended right after a match: no need to wait more.
-                    self.beginGoodNight(dryRun: false)
+                    self.beginGoodNight(dryRun: dryRun)
                 } else {
                     self.fail("잘 거라는 말을 듣지 못했어요. 다시 눌러 주세요.")
                 }
@@ -189,14 +210,14 @@ public final class DayBookendsController: ObservableObject {
 
     /// Acts only when the newest transcript still means "sleep" after a short
     /// quiet gap, so "sleep… no, not yet" doesn't put the Mac to sleep.
-    private func considerTranscript(_ text: String, changedAt: Date, matcher: SleepIntentMatcher) {
+    private func considerTranscript(_ text: String, changedAt: Date, matcher: SleepIntentMatcher, dryRun: Bool) {
         settleTask?.cancel()
         switch settler.decide(transcript: text, lastChange: changedAt, now: Date(), matcher: matcher) {
         case .keepListening:
             return
         case .act:
             listener.stop()
-            beginGoodNight(dryRun: false)
+            beginGoodNight(dryRun: dryRun)
         case .waitForQuiet:
             let gap = settler.quietGap
             settleTask = Task { [weak self] in
@@ -204,7 +225,7 @@ public final class DayBookendsController: ObservableObject {
                 guard !Task.isCancelled, let self, case .listening(let latest) = self.nightState else { return }
                 if latest == text, matcher.matches(latest) {
                     self.listener.stop()
-                    self.beginGoodNight(dryRun: false)
+                    self.beginGoodNight(dryRun: dryRun)
                 }
             }
         }
@@ -225,6 +246,7 @@ public final class DayBookendsController: ObservableObject {
     }
 
     public func cancelNight() {
+        nightRun += 1
         listener.stop()
         settleTask?.cancel()
         countdownTask?.cancel()
@@ -234,6 +256,7 @@ public final class DayBookendsController: ObservableObject {
     }
 
     private func beginGoodNight(dryRun: Bool) {
+        nightRun += 1
         countdownTask?.cancel()
         resetTask?.cancel()
         isShowingOverlay = true
@@ -250,12 +273,13 @@ public final class DayBookendsController: ObservableObject {
             onCancel: { [weak self] in self?.cancelNight() })
 
         let startedAt = Date()
+        let tick = countdownTick
         countdownTask = Task { [weak self] in
             for remaining in stride(from: seconds, through: 1, by: -1) {
                 guard let self, !Task.isCancelled else { return }
                 self.nightState = .confirming(secondsLeft: remaining)
                 self.presenter.updateCountdown(remaining)
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                try? await Task.sleep(nanoseconds: UInt64(tick * 1_000_000_000))
             }
             guard !Task.isCancelled, let self else { return }
             // If the lid closed mid-countdown, this resumes on wake. Don't act then.
@@ -270,8 +294,10 @@ public final class DayBookendsController: ObservableObject {
     private func finishGoodNight(dryRun: Bool) {
         nightState = .acting
         let action = settings.nightAction
+        let run = nightRun
         presenter.dismiss { [weak self] in
-            guard let self else { return }
+            // Cancelled or interrupted while the screen was dissolving.
+            guard let self, self.nightRun == run else { return }
             self.isShowingOverlay = false
             guard !dryRun else {
                 self.nightState = .idle
@@ -279,12 +305,14 @@ public final class DayBookendsController: ObservableObject {
             }
             // Recorded before acting: the next wake within a few hours is not a morning.
             self.store.lastGoodNightAt = Date()
-            do {
-                try self.power.perform(action)
-                self.nightState = .idle
-            } catch {
-                self.store.lastGoodNightAt = nil
-                self.fail(error.localizedDescription)
+            Task {
+                do {
+                    try await self.power.perform(action)
+                    if self.nightRun == run { self.nightState = .idle }
+                } catch {
+                    self.store.lastGoodNightAt = nil
+                    if self.nightRun == run { self.fail(error.localizedDescription) }
+                }
             }
         }
     }

@@ -1,0 +1,126 @@
+import Foundation
+@testable import DayBookends
+import DayBookendsCore
+
+@MainActor
+final class FakePresenter: OverlayPresenting {
+    private(set) var isShowing = false
+    private(set) var countdowns: [Int] = []
+    private(set) var closeNowCount = 0
+    var onCancel: (() -> Void)?
+    /// When true, `dismiss` waits for `finishDissolve()`, like the real animation.
+    var holdsDissolve = false
+    private var completions: [() -> Void] = []
+    var isDissolving: Bool { !completions.isEmpty }
+
+    func presentMorning(lettering: Lettering, onWritten: @escaping () -> Void, onFinished: @escaping () -> Void) {
+        isShowing = true
+    }
+
+    func presentNight(lettering: Lettering, countdown: Int, actionLabel: String, onCancel: @escaping () -> Void) {
+        isShowing = true
+        self.onCancel = onCancel
+    }
+
+    func updateCountdown(_ seconds: Int) { countdowns.append(seconds) }
+
+    func dismiss(then completion: @escaping () -> Void) {
+        completions.append(completion)
+        if !holdsDissolve { finishDissolve() }
+    }
+
+    func finishDissolve() {
+        isShowing = false
+        let waiting = completions
+        completions = []
+        waiting.forEach { $0() }
+    }
+
+    // Keeps the completions on purpose: the controller has to be safe even if a
+    // late one still arrives.
+    func closeNow() {
+        closeNowCount += 1
+        isShowing = false
+    }
+
+    func screensChanged() {}
+}
+
+@MainActor
+final class FakeListener: NightListening {
+    private(set) var startCount = 0
+    private(set) var stopCount = 0
+    var onTranscript: ((String) -> Void)?
+    var onFinish: ((Error?) -> Void)?
+
+    func start(localeID: String, timeout: TimeInterval,
+               onTranscript: @escaping (String) -> Void, onFinish: @escaping (Error?) -> Void) {
+        startCount += 1
+        self.onTranscript = onTranscript
+        self.onFinish = onFinish
+    }
+
+    func stop() { stopCount += 1 }
+}
+
+struct FakePowerError: LocalizedError {
+    var errorDescription: String? { "no power" }
+}
+
+@MainActor
+final class FakePower: PowerPerforming {
+    private(set) var performed: [NightAction] = []
+    var error: Error?
+
+    func perform(_ action: NightAction) async throws {
+        performed.append(action)
+        if let error { throw error }
+    }
+}
+
+/// Settings kept in memory, so tests leave no files in ~/Library/Preferences.
+final class MemoryDefaults: UserDefaults {
+    private var values: [String: Any] = [:]
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func string(forKey key: String) -> String? { values[key] as? String }
+    override func stringArray(forKey key: String) -> [String]? { values[key] as? [String] }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+    override func set(_ value: Bool, forKey key: String) { values[key] = value }
+    override func set(_ value: Int, forKey key: String) { values[key] = value }
+    override func set(_ value: Double, forKey key: String) { values[key] = value }
+    override func removeObject(forKey key: String) { values[key] = nil }
+}
+
+/// A controller wired to fakes, with its own throwaway settings.
+@MainActor
+final class Rig {
+    let presenter = FakePresenter()
+    let listener = FakeListener()
+    let power = FakePower()
+    let store = InMemoryGreetingStore()
+    let settings: DayBookendsSettings
+    let controller: DayBookendsController
+
+    init(tick: TimeInterval = 0.01) {
+        settings = DayBookendsSettings(defaults: MemoryDefaults())
+        settings.chimeEnabled = false
+        settings.confirmSeconds = 2
+        controller = DayBookendsController(settings: settings, store: store, presenter: presenter,
+                                           listener: listener, power: power, countdownTick: tick)
+    }
+}
+
+/// Waits until `condition` holds, for at most `timeout` seconds.
+@MainActor
+func eventually(timeout: Double = 3, _ condition: () -> Bool) async -> Bool {
+    let end = Date().addingTimeInterval(timeout)
+    while Date() < end {
+        if condition() { return true }
+        try? await Task.sleep(nanoseconds: 5_000_000)
+    }
+    return condition()
+}
+
+func pause(_ seconds: Double) async {
+    try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+}

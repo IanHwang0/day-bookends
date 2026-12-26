@@ -94,7 +94,8 @@ public struct DayBookendsSettingsView: View {
                         .buttonStyle(.borderless)
                 }
                 HStack {
-                    Button("듣기 시험") { controller.startListening() }
+                    Button("듣기 시험") { controller.startListening(dryRun: true) }
+                        .help("말을 알아듣는지만 확인하고 잠들지 않아요")
                     Button("잘 자 화면 미리 보기") { controller.previewNight() }
                         .help("실제로 잠자기나 종료를 하지 않아요")
                 }

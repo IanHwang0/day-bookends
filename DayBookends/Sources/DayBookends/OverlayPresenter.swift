@@ -29,7 +29,7 @@ final class OverlayPanel: NSPanel {
 
 /// Shows and hides the full-screen greeting on all screens and runs its timeline.
 @MainActor
-final class OverlayPresenter {
+final class OverlayPresenter: OverlayPresenting {
     struct Timing {
         var appear: Double = 0.6
         var write: Double = 3.0
@@ -46,32 +46,42 @@ final class OverlayPresenter {
     private var eventMonitor: Any?
     private var sequence: Task<Void, Never>?
     private var safety: Task<Void, Never>?
-    private var isLeaving = false
+    private var leaving: Task<Void, Never>?
+    /// Everyone waiting for the dissolve to end. Dropped if another overlay takes over.
+    private var leaveCompletions: [() -> Void] = []
+    private var isLeaving: Bool { leaving != nil }
+    /// The morning `onWritten`, until it has run.
+    private var pendingWritten: (() -> Void)?
     /// The app the owner was using, given focus back when the overlay closes.
     private var previousApp: NSRunningApplication?
 
     var timing: Timing {
-        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? .reducedMotion : Timing()
+        if let fixedTiming { return fixedTiming }
+        return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? .reducedMotion : Timing()
+    }
+
+    private let fixedTiming: Timing?
+    private let putsWindowsOnScreen: Bool
+
+    /// Tests pass short timing and keep the windows off screen.
+    init(timing: Timing? = nil, putsWindowsOnScreen: Bool = true) {
+        fixedTiming = timing
+        self.putsWindowsOnScreen = putsWindowsOnScreen
     }
 
     // MARK: Morning
 
     /// Appears, writes the words, holds, then dissolves into the desktop.
     /// Any key or click skips ahead. `onWritten` fires once, even when skipped,
-    /// so the morning apps always open.
+    /// or closed early by sleep, so the morning apps always open.
     func presentMorning(lettering: Lettering, onWritten: @escaping () -> Void, onFinished: @escaping () -> Void) {
         let t = timing
         show(style: .morning, lettering: lettering, writeDuration: t.write)
 
-        let once = Once()
-        let fireWritten = {
-            guard !once.fired else { return }
-            once.fired = true
-            onWritten()
-        }
+        pendingWritten = onWritten
 
         installMonitor(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            fireWritten()
+            self?.fireWritten()
             self?.leave(then: onFinished)
             return nil
         }
@@ -80,13 +90,13 @@ final class OverlayPresenter {
             guard await OverlayPresenter.pause(t.appear) else { return }
             self?.model.isWritten = true
             guard await OverlayPresenter.pause(t.write) else { return }
-            fireWritten()
+            self?.fireWritten()
             guard await OverlayPresenter.pause(t.hold) else { return }
             self?.leave(then: onFinished)
         }
         safety = Task { [weak self] in
             guard await OverlayPresenter.pause(t.hardLimit) else { return }
-            fireWritten()
+            self?.fireWritten()
             self?.leave(then: onFinished)
         }
     }
@@ -120,7 +130,7 @@ final class OverlayPresenter {
         model.countdown = seconds
     }
 
-    func dismiss(then completion: @escaping () -> Void = {}) {
+    func dismiss(then completion: @escaping () -> Void) {
         if panels.isEmpty {
             completion()
         } else {
@@ -154,7 +164,6 @@ final class OverlayPresenter {
         let carriedApp = previousApp
         previousApp = nil
         closeImmediately()
-        isLeaving = false
         model.style = style
         model.lettering = lettering
         model.writeDuration = writeDuration
@@ -172,12 +181,17 @@ final class OverlayPresenter {
             previousApp = carriedApp
         }
         makePanels()
+        guard putsWindowsOnScreen else {
+            model.phase = .visible
+            return
+        }
         NSApp.activate()
         (panels.first { $0.screen == NSScreen.main } ?? panels.first)?.makeKey()
 
         // Next run loop turn, so the fade-in animates from hidden.
         DispatchQueue.main.async { [weak self] in
-            self?.model.phase = .visible
+            guard let self, !self.panels.isEmpty, !self.isLeaving else { return }
+            self.model.phase = .visible
         }
     }
 
@@ -197,27 +211,41 @@ final class OverlayPresenter {
             panel.hidesOnDeactivate = false
             panel.setFrame(screen.frame, display: false)
             panel.contentView = NSHostingView(rootView: BookendOverlayView(model: model))
-            panel.orderFrontRegardless()
+            if putsWindowsOnScreen { panel.orderFrontRegardless() }
             panels.append(panel)
         }
     }
 
     private func leave(then completion: @escaping () -> Void) {
-        guard !isLeaving, !panels.isEmpty else { return }
-        isLeaving = true
+        guard !panels.isEmpty else { return }
+        leaveCompletions.append(completion)
+        guard !isLeaving else { return }
         sequence?.cancel()
         safety?.cancel()
         removeMonitor()
         model.phase = .leaving
         let duration = timing.leave
-        Task { [weak self] in
-            _ = await OverlayPresenter.pause(duration)
-            self?.closeImmediately()
-            completion()
+        leaving = Task { [weak self] in
+            // Cancelled when a new overlay or `closeNow` takes over. Without that,
+            // this would close the new overlay and leave its countdown running unseen.
+            guard await OverlayPresenter.pause(duration), let self else { return }
+            let completions = self.leaveCompletions
+            self.closeImmediately()
+            completions.forEach { $0() }
         }
     }
 
+    private func fireWritten() {
+        let action = pendingWritten
+        pendingWritten = nil
+        action?()
+    }
+
     private func closeImmediately() {
+        fireWritten()
+        leaving?.cancel()
+        leaving = nil
+        leaveCompletions = []
         sequence?.cancel()
         safety?.cancel()
         removeMonitor()
@@ -225,10 +253,9 @@ final class OverlayPresenter {
         panels.forEach { $0.orderOut(nil) }
         panels.removeAll()
         model.phase = .hidden
-        isLeaving = false
         // Without this, the keyboard stays with this background app and the
         // owner's next keystrokes go nowhere.
-        if hadPanels, let app = previousApp, !app.isTerminated {
+        if hadPanels, putsWindowsOnScreen, let app = previousApp, !app.isTerminated {
             _ = app.activate(options: [])
         }
         previousApp = nil
@@ -251,12 +278,6 @@ final class OverlayPresenter {
         try? await Task.sleep(nanoseconds: UInt64(max(seconds, 0) * 1_000_000_000))
         return !Task.isCancelled
     }
-}
-
-/// Makes sure a callback runs only once.
-@MainActor
-private final class Once {
-    var fired = false
 }
 
 /// What each screen shows.

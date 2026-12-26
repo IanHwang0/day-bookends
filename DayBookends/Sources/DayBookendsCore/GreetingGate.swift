@@ -17,7 +17,10 @@ public struct GreetingGate: Sendable {
 
     /// A stable key such as "2026-12-27" for the bookend day that contains `date`.
     public func dayKey(for date: Date) -> String {
-        let shifted = calendar.date(byAdding: .hour, value: -dayStartHour, to: date) ?? date
+        // Compare the wall clock instead of subtracting hours, which lands on the
+        // wrong day on the morning the clocks change.
+        let isBeforeDayStart = calendar.component(.hour, from: date) < dayStartHour
+        let shifted = isBeforeDayStart ? calendar.date(byAdding: .day, value: -1, to: date) ?? date : date
         let parts = calendar.dateComponents([.year, .month, .day], from: shifted)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }

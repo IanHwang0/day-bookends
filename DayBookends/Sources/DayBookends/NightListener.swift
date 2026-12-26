@@ -13,7 +13,7 @@ import Speech
 /// macOS 14-15, so this file uses it for one code path. Moving to SpeechAnalyzer
 /// later only touches `begin(localeID:)`.
 @MainActor
-final class NightListener {
+final class NightListener: NightListening {
     enum ListenError: LocalizedError {
         case missingUsageDescription
         case speechDenied
@@ -43,7 +43,12 @@ final class NightListener {
         }
     }
 
-    private let engine = AVAudioEngine()
+    /// Made fresh for each session: a reused engine keeps the format of the
+    /// microphone it first saw, and crashes after headphones are swapped.
+    private var engine: AVAudioEngine?
+    /// Changes on every `stop`, so late callbacks from an earlier session
+    /// (a permission dialog, a cancelled recognition) can't touch a new one.
+    private var session = 0
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
     private var timeoutTask: Task<Void, Never>?
@@ -54,39 +59,40 @@ final class NightListener {
     /// Calls `onTranscript` with each partial transcript and `onFinish` once
     /// when listening ends without `stop()` (timeout, error or final result).
     func start(localeID: String,
-               timeout: TimeInterval = 8,
+               timeout: TimeInterval,
                onTranscript: @escaping (String) -> Void,
                onFinish: @escaping (Error?) -> Void) {
         stop()
+        let session = self.session
         isListening = true
         self.onTranscript = onTranscript
         self.onFinish = onFinish
 
         let info = Bundle.main.infoDictionary ?? [:]
         guard info["NSMicrophoneUsageDescription"] != nil, info["NSSpeechRecognitionUsageDescription"] != nil else {
-            finish(ListenError.missingUsageDescription)
+            finish(ListenError.missingUsageDescription, session: session)
             return
         }
 
         Task { [weak self] in
             guard await NightListener.requestSpeechAuthorization() else {
-                self?.finish(ListenError.speechDenied)
+                self?.finish(ListenError.speechDenied, session: session)
                 return
             }
             guard await AVCaptureDevice.requestAccess(for: .audio) else {
-                self?.finish(ListenError.microphoneDenied)
+                self?.finish(ListenError.microphoneDenied, session: session)
                 return
             }
-            guard let self, self.isListening else { return }
+            guard let self, self.isListening, self.session == session else { return }
             do {
                 try self.begin(localeID: localeID)
                 self.timeoutTask = Task { [weak self] in
                     try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
                     guard !Task.isCancelled else { return }
-                    self?.finish(nil)
+                    self?.finish(nil, session: session)
                 }
             } catch {
-                self.finish(error)
+                self.finish(error, session: session)
             }
         }
     }
@@ -95,10 +101,12 @@ final class NightListener {
     func stop() {
         timeoutTask?.cancel()
         timeoutTask = nil
-        if request != nil || engine.isRunning {
+        session += 1
+        if let engine {
             engine.stop()
             engine.inputNode.removeTap(onBus: 0)
         }
+        engine = nil
         request?.endAudio()
         request = nil
         recognitionTask?.cancel()
@@ -108,8 +116,8 @@ final class NightListener {
         onFinish = nil
     }
 
-    private func finish(_ error: Error?) {
-        guard isListening else { return }
+    private func finish(_ error: Error?, session: Int) {
+        guard isListening, session == self.session else { return }
         let callback = onFinish
         stop()
         callback?(error)
@@ -129,6 +137,7 @@ final class NightListener {
         request.taskHint = .dictation
         self.request = request
 
+        let engine = AVAudioEngine()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         // A Mac mini or a closed MacBook with no headset has no input; installing a
@@ -137,7 +146,7 @@ final class NightListener {
             self.request = nil
             throw ListenError.noMicrophone
         }
-        input.removeTap(onBus: 0)
+        self.engine = engine
         input.installTap(onBus: 0, bufferSize: 1024, format: format, block: NightListener.makeTapBlock(request))
         engine.prepare()
         do {
@@ -146,13 +155,14 @@ final class NightListener {
             throw ListenError.audio(error.localizedDescription)
         }
 
+        let session = self.session
         recognitionTask = recognizer.recognitionTask(
             with: request,
             resultHandler: NightListener.makeResultHandler { [weak self] text, isDone in
                 Task { @MainActor in
-                    guard let self, self.isListening else { return }
+                    guard let self, self.isListening, self.session == session else { return }
                     if let text, !text.isEmpty { self.onTranscript?(text) }
-                    if isDone { self.finish(nil) }
+                    if isDone { self.finish(nil, session: session) }
                 }
             })
     }

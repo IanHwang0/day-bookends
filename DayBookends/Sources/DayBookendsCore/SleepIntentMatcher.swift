@@ -15,7 +15,12 @@ public struct SleepIntentMatcher: Sendable, Equatable {
     public static let defaultNegations: [String] = [
         "not going to sleep", "not sleep", "don't sleep", "do not sleep", "can't sleep",
         "won't sleep", "not yet", "wait", "cancel", "never mind", "nevermind",
+        "not", "don't", "can't", "won't", "didn't", "couldn't", "shouldn't", "sleep later",
         "안 잘", "안 자", "자지 마", "못 자", "아직 안", "취소",
+        "자러 안", "자러 가지", "자기 싫", "자러 가기 싫", "잘 거 아니", "이따 잘", "이따가 잘", "나중에 잘",
+        // Same sounds, different meaning: cutting finely, cutting well, grown well.
+        "잘게 썰", "잘게 잘라", "잘게 자르", "잘게 다져", "잘게 다진", "잘게 부", "잘게 쪼",
+        "잘 자르", "잘 자란", "잘 자랐",
     ]
 
     public var keywords: [String]
@@ -65,17 +70,29 @@ public struct SleepIntentMatcher: Sendable, Equatable {
         let padded = " " + text + " "
         let compact = text.replacingOccurrences(of: " ", with: "")
 
-        func contains(_ phrase: String) -> Bool {
+        // Where each word begins in `compact`.
+        var wordStarts: [String.Index] = []
+        var length = 0
+        for word in text.split(separator: " ") {
+            wordStarts.append(compact.index(compact.startIndex, offsetBy: length))
+            length += word.count
+        }
+
+        /// Keywords must begin where a word begins, so "혼자러닝" is not "자러".
+        /// Negations match anywhere: missing one is worse than missing a keyword.
+        func contains(_ phrase: String, atWordStart: Bool) -> Bool {
             let normalized = Self.normalize(phrase)
             guard !normalized.isEmpty else { return false }
             if Self.containsHangul(normalized) {
-                return compact.contains(normalized.replacingOccurrences(of: " ", with: ""))
+                let target = normalized.replacingOccurrences(of: " ", with: "")
+                guard atWordStart else { return compact.contains(target) }
+                return wordStarts.contains { compact[$0...].hasPrefix(target) }
             }
             return padded.contains(" " + normalized + " ")
         }
 
-        if negations.contains(where: contains) { return false }
-        return keywords.contains(where: contains)
+        if negations.contains(where: { contains($0, atWordStart: false) }) { return false }
+        return keywords.contains(where: { contains($0, atWordStart: true) })
     }
 }
 

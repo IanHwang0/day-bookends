@@ -36,5 +36,9 @@ let package = Package(
             name: "DayBookendsCoreTests",
             dependencies: ["DayBookendsCore"]
         ),
+        .testTarget(
+            name: "DayBookendsTests",
+            dependencies: ["DayBookends"]
+        ),
     ]
 )

@@ -4,7 +4,7 @@ import DayBookendsCore
 /// Carries out the night action. Needs an app outside the App Sandbox
 /// (Developer ID distribution); see the README.
 @MainActor
-final class PowerController {
+final class PowerController: PowerPerforming {
     enum PowerError: LocalizedError {
         case processFailed(String)
         case appleScript(String)
@@ -17,23 +17,33 @@ final class PowerController {
         }
     }
 
-    func perform(_ action: NightAction) throws {
+    func perform(_ action: NightAction) async throws {
         switch action.command {
         case .process(let path, let arguments):
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: path)
-            process.arguments = arguments
-            do {
-                try process.run()
-            } catch {
-                throw PowerError.processFailed(error.localizedDescription)
-            }
+            let status = try await Self.run(path, arguments)
+            guard status == 0 else { throw PowerError.processFailed("(코드 \(status))") }
         case .appleScript(let source):
             var errorInfo: NSDictionary?
             NSAppleScript(source: source)?.executeAndReturnError(&errorInfo)
             if let errorInfo {
                 let message = errorInfo[NSAppleScript.errorMessage] as? String ?? "Apple Event error"
                 throw PowerError.appleScript(message)
+            }
+        }
+    }
+
+    /// Runs a tool and returns its exit status without blocking the main thread.
+    static func run(_ path: String, _ arguments: [String]) async throws -> Int32 {
+        try await withCheckedThrowingContinuation { continuation in
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: path)
+            process.arguments = arguments
+            process.terminationHandler = { continuation.resume(returning: $0.terminationStatus) }
+            do {
+                try process.run()
+            } catch {
+                process.terminationHandler = nil
+                continuation.resume(throwing: PowerError.processFailed(error.localizedDescription))
             }
         }
     }

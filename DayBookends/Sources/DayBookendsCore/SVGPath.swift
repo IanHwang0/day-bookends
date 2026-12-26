@@ -226,7 +226,11 @@ public struct SVGDocument: Equatable, Sendable {
     /// words with a script font instead until real handwriting replaces them.
     public var isPlaceholder: Bool
 
-    public static func parse(_ svg: String) throws -> SVGDocument {
+    public static func parse(_ source: String) throws -> SVGDocument {
+        // The shipped files explain themselves in a comment that mentions both
+        // `d="..."` and `data-placeholder="true"`. Only real markup counts.
+        let svg = source.replacingOccurrences(
+            of: "<!--[\\s\\S]*?-->", with: "", options: .regularExpression)
         let isPlaceholder = svg.contains("data-placeholder=\"true\"")
         var viewBox: PathBox?
         if let raw = firstMatch(in: svg, pattern: #"viewBox\s*=\s*"([^"]*)""#) {
