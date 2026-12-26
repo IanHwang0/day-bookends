@@ -6,9 +6,9 @@ public enum RestNote {
     static let plausible: ClosedRange<TimeInterval> = 3 * 3600...14 * 3600
 
     /// Says "rested", not "slept": the Mac only knows when it was put away.
-    public static func text(lastGoodNightAt: Date?, now: Date) -> String? {
-        guard let lastGoodNightAt else { return nil }
-        let elapsed = now.timeIntervalSince(lastGoodNightAt)
+    public static func text(restStartedAt: Date?, now: Date) -> String? {
+        guard let restStartedAt else { return nil }
+        let elapsed = now.timeIntervalSince(restStartedAt)
         guard plausible.contains(elapsed) else { return nil }
         let minutes = Int(elapsed / 60)
         let (hours, rest) = (minutes / 60, minutes % 60)

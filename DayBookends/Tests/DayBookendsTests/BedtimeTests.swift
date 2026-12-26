@@ -159,23 +159,53 @@ private func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
 @Suite struct RestNoteTests {
     @Test func saysHoursAndMinutesOnlyForARealNight() {
         func note(_ hours: Double) -> String? {
-            RestNote.text(lastGoodNightAt: at(27, 0), now: at(27, 0).addingTimeInterval(hours * 3600))
+            RestNote.text(restStartedAt: at(27, 0), now: at(27, 0).addingTimeInterval(hours * 3600))
         }
         #expect(note(7.2) == "7시간 12분 쉬었어요")
         #expect(note(8) == "8시간 쉬었어요")
         #expect(note(2.9) == nil)
         #expect(note(14.1) == nil)
         #expect(note(-1) == nil)
-        #expect(RestNote.text(lastGoodNightAt: nil, now: at(27, 8)) == nil)
+        #expect(RestNote.text(restStartedAt: nil, now: at(27, 8)) == nil)
     }
 
     @Test func morningScreenGetsTheNoteUnlessTurnedOff() {
         let rig = Rig()
-        rig.store.lastGoodNightAt = Date().addingTimeInterval(-8 * 3600 - 5)
+        rig.store.restStartedAt = Date().addingTimeInterval(-8 * 3600 - 5)
         rig.controller.previewMorning()
         rig.controller.stop()
         rig.settings.showsRest = false
         rig.controller.previewMorning()
         #expect(rig.presenter.morningNotes == ["8시간 쉬었어요", nil])
+    }
+
+    private let atTheMac = SessionSnapshot(isLocked: false, isOnConsole: true, isOverlayShowing: false)
+    private let lockScreen = SessionSnapshot(isLocked: true, isOnConsole: true, isOverlayShowing: false)
+
+    @Test func theMorningAfterAQuietNightShowsTheRest() {
+        let rig = Rig()
+        rig.store.lastGoodNightAt = at(26, 23)
+        rig.store.restStartedAt = at(26, 23)
+        // The screen lit up in the night, but nobody unlocked it.
+        rig.controller.greetIfFirstUnlock(now: at(27, 3), session: lockScreen)
+        rig.controller.greetIfFirstUnlock(now: at(27, 7), session: atTheMac)
+        #expect(rig.presenter.morningNotes == ["8시간 쉬었어요"])
+        #expect(rig.store.restStartedAt == nil)
+    }
+
+    @Test func usingTheMacAfterGoodNightIsNotRest() {
+        let rig = Rig()
+        rig.store.lastGoodNightAt = at(26, 23)
+        rig.store.restStartedAt = at(26, 23)
+        rig.controller.greetIfFirstUnlock(now: at(26, 23, 10), session: atTheMac)
+        rig.controller.greetIfFirstUnlock(now: at(27, 7), session: atTheMac)
+        #expect(rig.presenter.morningNotes == [nil])
+    }
+
+    @Test func aRealGoodNightStartsTheRest() async {
+        let rig = Rig()
+        rig.controller.goodNightNow()
+        #expect(await eventually { rig.store.restStartedAt != nil })
+        #expect(rig.store.restStartedAt == rig.store.lastGoodNightAt)
     }
 }

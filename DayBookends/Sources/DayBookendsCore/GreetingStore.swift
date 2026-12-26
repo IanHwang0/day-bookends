@@ -5,6 +5,8 @@ public protocol GreetingStore: AnyObject {
     var lastGreetingDayKey: String? { get set }
     /// When the owner last finished a real (not preview) good night.
     var lastGoodNightAt: Date? { get set }
+    /// When the current rest began. Nil once the owner has come back to the Mac.
+    var restStartedAt: Date? { get set }
     /// The bedtime whose reminder is already dealt with.
     var handledBedtime: Date? { get set }
 }
@@ -12,6 +14,7 @@ public protocol GreetingStore: AnyObject {
 public final class UserDefaultsGreetingStore: GreetingStore {
     public static let defaultKey = "dayBookends.lastGreetingDayKey"
     public static let goodNightKey = "dayBookends.lastGoodNightAt"
+    public static let restKey = "dayBookends.restStartedAt"
     public static let handledBedtimeKey = "dayBookends.handledBedtime"
 
     private let defaults: UserDefaults
@@ -25,6 +28,11 @@ public final class UserDefaultsGreetingStore: GreetingStore {
     public var lastGoodNightAt: Date? {
         get { defaults.object(forKey: Self.goodNightKey) as? Date }
         set { save(newValue, Self.goodNightKey) }
+    }
+
+    public var restStartedAt: Date? {
+        get { defaults.object(forKey: Self.restKey) as? Date }
+        set { save(newValue, Self.restKey) }
     }
 
     public var handledBedtime: Date? {
@@ -52,6 +60,7 @@ public final class UserDefaultsGreetingStore: GreetingStore {
 public final class InMemoryGreetingStore: GreetingStore {
     public var lastGreetingDayKey: String?
     public var lastGoodNightAt: Date?
+    public var restStartedAt: Date?
     public var handledBedtime: Date?
     public init(lastGreetingDayKey: String? = nil, lastGoodNightAt: Date? = nil) {
         self.lastGreetingDayKey = lastGreetingDayKey

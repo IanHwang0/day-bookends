@@ -137,12 +137,22 @@ public final class DayBookendsController: ObservableObject {
     public func resetTodaysGreeting() {
         store.lastGreetingDayKey = nil
         store.lastGoodNightAt = nil
+        store.restStartedAt = nil
     }
 
     private func greetIfFirstUnlock() {
-        let now = Date()
+        greetIfFirstUnlock(now: Date(), session: ScreenLockState.snapshot(
+            isOverlayShowing: isShowingOverlay || presenter.isShowing))
+    }
+
+    func greetIfFirstUnlock(now: Date, session: SessionSnapshot) {
+        // Someone is using the Mac again, so the rest is over whether or not a
+        // greeting shows. Without this, a night of "one more thing" after good
+        // night would be counted as rest in the morning.
+        defer {
+            if !session.isLocked, session.isOnConsole, !session.isOverlayShowing { store.restStartedAt = nil }
+        }
         let gate = GreetingGate(dayStartHour: settings.dayStartHour)
-        let session = ScreenLockState.snapshot(isOverlayShowing: isShowingOverlay || presenter.isShowing)
         guard gate.decide(
             now: now,
             lastGreetingDayKey: store.lastGreetingDayKey,
@@ -166,7 +176,7 @@ public final class DayBookendsController: ObservableObject {
         let apps = opensApps ? settings.appsToLaunch : []
         presenter.presentMorning(
             lettering: LetteringLibrary.firstUnlock(text: text),
-            note: settings.showsRest ? RestNote.text(lastGoodNightAt: store.lastGoodNightAt, now: date) : nil,
+            note: settings.showsRest ? RestNote.text(restStartedAt: store.restStartedAt, now: date) : nil,
             onWritten: { AppLauncher.openMorningApps(apps) },
             onFinished: { [weak self] in self?.isShowingOverlay = false })
     }
@@ -318,6 +328,7 @@ public final class DayBookendsController: ObservableObject {
             }
             // Recorded before acting: the next wake within a few hours is not a morning.
             self.store.lastGoodNightAt = Date()
+            self.store.restStartedAt = self.store.lastGoodNightAt
             self.bedtime.refresh()
             Task {
                 do {
@@ -325,6 +336,7 @@ public final class DayBookendsController: ObservableObject {
                     if self.nightRun == run { self.nightState = .idle }
                 } catch {
                     self.store.lastGoodNightAt = nil
+                    self.store.restStartedAt = nil
                     self.bedtime.refresh()
                     if self.nightRun == run { self.fail(error.localizedDescription) }
                 }
