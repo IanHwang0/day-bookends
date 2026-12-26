@@ -83,6 +83,23 @@ import Testing
         #expect(rig.store.restStartedAt == earlier)
     }
 
+    @Test func lockingTheScreenStopsTheMicrophone() {
+        let rig = Rig()
+        rig.controller.startListening()
+        let stops = rig.listener.stopCount
+        rig.controller.handle(.screenLocked)
+        #expect(rig.listener.stopCount == stops + 1)
+        #expect(rig.controller.nightState == .idle)
+        #expect(rig.spoken.lines.isEmpty)
+    }
+
+    @Test func lockingTheScreenLetsTheCountdownFinish() async {
+        let rig = Rig()
+        rig.controller.goodNightNow()
+        rig.controller.handle(.screenLocked)
+        #expect(await eventually { rig.power.performed == [.sleep] })
+    }
+
     @Test func aFrozenMacCancelsAndSaysSo() async {
         let rig = Rig(tick: 0.05)
         rig.controller.goodNightNow()

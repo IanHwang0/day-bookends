@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 128 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 130 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (31 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds. Hovering and clicking on the real screen is not checked yet.
 - **In progress:** Improvement rounds on good morning / good night.
 - **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
@@ -32,3 +32,4 @@
 - 2026-12-27: Round 16: when the Mac freezes for more than 3 s during the countdown, good night is still cancelled but now says why (before, it vanished silently). A Mac that really slept stays quiet, told apart by awake time. Tests use a fake clock and passed 6 of 6 runs with a forced 4 s stall. Not tried with a real freeze or a real lid close.
 - 2026-12-27: Round 17: "내 말 추가" now refuses words that cannot work or are risky (one Korean syllable such as "자", which also hears "자동차"; words with a negation; words already known) and says why. Added words can be deleted one at a time. List checked in a picture; the red reason line and clicks were not tried on screen. Words added before this round are not rechecked.
 - 2026-12-27: Round 18: when sleep or shutdown fails, the record of an earlier good night is put back (before, it was erased, so a later wake that night could count as morning). Reproduced with a failing test first.
+- 2026-12-27: Round 19: locking the screen turns the microphone off at once (before, it could listen up to 8 s behind the lock screen). A countdown still goes on. Tested with a simulated lock event only; the real `com.apple.screenIsLocked` notification was not tried.

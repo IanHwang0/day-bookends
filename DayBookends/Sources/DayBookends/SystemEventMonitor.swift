@@ -11,6 +11,7 @@ final class SystemEventMonitor {
         /// "dark wakes" can post `didWake` with the screen still off.
         case screensDidWake
         case screenUnlocked
+        case screenLocked
         case sessionBecameActive
         case willSleep
         case sessionResignedActive
@@ -38,14 +39,17 @@ final class SystemEventMonitor {
                 Task { @MainActor in self?.onEvent?(event) }
             })
         }
-        // Not formally documented, but posted on every unlock and widely used by
+        // Not formally documented, but posted on every lock and unlock, and widely used by
         // menu bar apps. Display wake plus the lock state is the fallback.
         let distributed = DistributedNotificationCenter.default()
-        otherTokens.append((distributed, distributed.addObserver(
-            forName: Notification.Name("com.apple.screenIsUnlocked"), object: nil, queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in self?.onEvent?(.screenUnlocked) }
-        }))
+        for (name, event) in [("com.apple.screenIsUnlocked", Event.screenUnlocked),
+                              ("com.apple.screenIsLocked", .screenLocked)] {
+            otherTokens.append((distributed, distributed.addObserver(
+                forName: Notification.Name(name), object: nil, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.onEvent?(event) }
+            }))
+        }
         let center = NotificationCenter.default
         otherTokens.append((center, center.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main

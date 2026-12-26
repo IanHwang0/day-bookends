@@ -114,6 +114,11 @@ public final class DayBookendsController: ObservableObject {
             // and never leave the microphone or an overlay up.
             pendingGreetTask?.cancel()
             abortForAway()
+        case .screenLocked:
+            // Never listen behind the lock screen. A countdown goes on: the owner
+            // has already said good night, and locking first fits that.
+            pendingGreetTask?.cancel()
+            if case .listening = nightState { abortForAway() }
         case .screensChanged:
             presenter.screensChanged()
         case .clockChanged:
