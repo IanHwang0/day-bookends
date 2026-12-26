@@ -1,29 +1,30 @@
-import XCTest
+import Foundation
+import Testing
 @testable import DayBookendsCore
 
-final class NightActionAndLaunchPlanTests: XCTestCase {
-    func testNightCommands() {
-        XCTAssertEqual(NightAction.sleep.command, .process(path: "/usr/bin/pmset", arguments: ["sleepnow"]))
-        XCTAssertEqual(NightAction.displayOff.command, .process(path: "/usr/bin/pmset", arguments: ["displaysleepnow"]))
-        XCTAssertEqual(NightAction.shutDown.command, .appleScript("tell application \"System Events\" to shut down"))
+@Suite struct NightActionAndLaunchPlanTests {
+    @Test func nightCommands() {
+        #expect(NightAction.sleep.command == .process(path: "/usr/bin/pmset", arguments: ["sleepnow"]))
+        #expect(NightAction.displayOff.command == .process(path: "/usr/bin/pmset", arguments: ["displaysleepnow"]))
+        #expect(NightAction.shutDown.command == .appleScript("tell application \"System Events\" to shut down"))
     }
 
-    func testNightActionRoundTrip() {
+    @Test func nightActionRoundTrip() {
         for action in NightAction.allCases {
-            XCTAssertEqual(NightAction(rawValue: action.rawValue), action)
-            XCTAssertFalse(action.title.isEmpty)
-            XCTAssertFalse(action.countdownLabel.isEmpty)
+            #expect(NightAction(rawValue: action.rawValue) == action)
+            #expect(!action.title.isEmpty)
+            #expect(!action.countdownLabel.isEmpty)
         }
     }
 
-    func testLaunchPlanKeepsOrderAndSkipsRunningAndRepeats() {
+    @Test func launchPlanKeepsOrderAndSkipsRunningAndRepeats() {
         let plan = AppLaunchPlan.plan(
             requested: ["/Applications/Notes.app", "/Applications/Safari.app/", "/Applications/Notes.app", "  ", "/Applications/Music.app"],
             running: ["/Applications/Safari.app"])
-        XCTAssertEqual(plan, ["/Applications/Notes.app", "/Applications/Music.app"])
+        #expect(plan == ["/Applications/Notes.app", "/Applications/Music.app"])
     }
 
-    func testLaunchPlanEmpty() {
-        XCTAssertEqual(AppLaunchPlan.plan(requested: [], running: []), [])
+    @Test func launchPlanEmpty() {
+        #expect(AppLaunchPlan.plan(requested: [], running: []) == [])
     }
 }

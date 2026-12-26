@@ -1,59 +1,60 @@
-import XCTest
+import Foundation
+import Testing
 @testable import DayBookendsCore
 
-final class SleepIntentMatcherTests: XCTestCase {
+@Suite struct SleepIntentMatcherTests {
     private let matcher = SleepIntentMatcher()
 
-    func testEnglishSleepPhrases() {
-        XCTAssertTrue(matcher.matches("I'm going to sleep"))
-        XCTAssertTrue(matcher.matches("Okay, SLEEP now."))
-        XCTAssertTrue(matcher.matches("good night"))
-        XCTAssertTrue(matcher.matches("Goodnight!"))
-        XCTAssertTrue(matcher.matches("time to go to bed"))
-        XCTAssertTrue(matcher.matches("I’m going to sleep")) // typographic apostrophe
+    @Test func englishSleepPhrases() {
+        #expect(matcher.matches("I'm going to sleep"))
+        #expect(matcher.matches("Okay, SLEEP now."))
+        #expect(matcher.matches("good night"))
+        #expect(matcher.matches("Goodnight!"))
+        #expect(matcher.matches("time to go to bed"))
+        #expect(matcher.matches("I’m going to sleep")) // typographic apostrophe
     }
 
-    func testKoreanSleepPhrasesIgnoreSpacing() {
-        XCTAssertTrue(matcher.matches("나 이제 잘게"))
-        XCTAssertTrue(matcher.matches("잘게요"))
-        XCTAssertTrue(matcher.matches("잘자"))
-        XCTAssertTrue(matcher.matches("잘 자"))
-        XCTAssertTrue(matcher.matches("이제 자러 갈게"))
-        XCTAssertTrue(matcher.matches("굿나잇"))
+    @Test func koreanSleepPhrasesIgnoreSpacing() {
+        #expect(matcher.matches("나 이제 잘게"))
+        #expect(matcher.matches("잘게요"))
+        #expect(matcher.matches("잘자"))
+        #expect(matcher.matches("잘 자"))
+        #expect(matcher.matches("이제 자러 갈게"))
+        #expect(matcher.matches("굿나잇"))
     }
 
-    func testNegationsWin() {
-        XCTAssertFalse(matcher.matches("I'm not going to sleep yet"))
-        XCTAssertFalse(matcher.matches("don't sleep"))
-        XCTAssertFalse(matcher.matches("I can't sleep"))
-        XCTAssertFalse(matcher.matches("나 아직 안 잘 거야"))
-        XCTAssertFalse(matcher.matches("안잘래"))
-        XCTAssertFalse(matcher.matches("자지 마"))
+    @Test func negationsWin() {
+        #expect(!matcher.matches("I'm not going to sleep yet"))
+        #expect(!matcher.matches("don't sleep"))
+        #expect(!matcher.matches("I can't sleep"))
+        #expect(!matcher.matches("나 아직 안 잘 거야"))
+        #expect(!matcher.matches("안잘래"))
+        #expect(!matcher.matches("자지 마"))
     }
 
-    func testWholeWordsOnlyInEnglish() {
-        XCTAssertFalse(matcher.matches("Sleepless in Seattle"))
-        XCTAssertFalse(matcher.matches("open the sleepy hollow file"))
-        XCTAssertFalse(matcher.matches("bedroom lights"))
+    @Test func wholeWordsOnlyInEnglish() {
+        #expect(!matcher.matches("Sleepless in Seattle"))
+        #expect(!matcher.matches("open the sleepy hollow file"))
+        #expect(!matcher.matches("bedroom lights"))
     }
 
-    func testUnrelatedOrEmpty() {
-        XCTAssertFalse(matcher.matches(""))
-        XCTAssertFalse(matcher.matches("   "))
-        XCTAssertFalse(matcher.matches("open Safari"))
-        XCTAssertFalse(matcher.matches("오늘 날씨 어때"))
+    @Test func unrelatedOrEmpty() {
+        #expect(!matcher.matches(""))
+        #expect(!matcher.matches("   "))
+        #expect(!matcher.matches("open Safari"))
+        #expect(!matcher.matches("오늘 날씨 어때"))
     }
 
-    func testExtraKeywords() {
+    @Test func extraKeywords() {
         let custom = SleepIntentMatcher.withExtraKeywords(["꿀잠", "  ", "lights out", "SLEEP"])
-        XCTAssertTrue(custom.matches("꿀잠 잘 시간"))
-        XCTAssertTrue(custom.matches("Lights out!"))
+        #expect(custom.matches("꿀잠 잘 시간"))
+        #expect(custom.matches("Lights out!"))
         // Blanks and repeats are ignored.
-        XCTAssertEqual(custom.keywords.count, SleepIntentMatcher.defaultKeywords.count + 2)
+        #expect(custom.keywords.count == SleepIntentMatcher.defaultKeywords.count + 2)
     }
 
-    func testNormalize() {
-        XCTAssertEqual(SleepIntentMatcher.normalize("  Good,   NIGHT!! "), "good night")
-        XCTAssertEqual(SleepIntentMatcher.normalize("I’m"), "i'm")
+    @Test func normalize() {
+        #expect(SleepIntentMatcher.normalize("  Good,   NIGHT!! ") == "good night")
+        #expect(SleepIntentMatcher.normalize("I’m") == "i'm")
     }
 }

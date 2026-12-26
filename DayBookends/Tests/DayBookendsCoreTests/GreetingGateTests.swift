@@ -1,7 +1,8 @@
-import XCTest
+import Foundation
+import Testing
 @testable import DayBookendsCore
 
-final class GreetingGateTests: XCTestCase {
+@Suite struct GreetingGateTests {
     private var seoul: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
@@ -12,77 +13,77 @@ final class GreetingGateTests: XCTestCase {
         seoul.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
     }
 
-    func testFirstUnlockEverGreets() {
+    @Test func firstUnlockEverGreets() {
         let gate = GreetingGate(dayStartHour: 4, calendar: seoul)
-        XCTAssertTrue(gate.shouldGreet(now: date(2026, 12, 27, 8), lastGreetingDayKey: nil, isEnabled: true))
+        #expect(gate.shouldGreet(now: date(2026, 12, 27, 8), lastGreetingDayKey: nil, isEnabled: true))
     }
 
-    func testSecondUnlockSameDayDoesNotGreet() {
+    @Test func secondUnlockSameDayDoesNotGreet() {
         let gate = GreetingGate(dayStartHour: 4, calendar: seoul)
         let key = gate.dayKey(for: date(2026, 12, 27, 8))
-        XCTAssertFalse(gate.shouldGreet(now: date(2026, 12, 27, 13, 30), lastGreetingDayKey: key, isEnabled: true))
-        XCTAssertFalse(gate.shouldGreet(now: date(2026, 12, 27, 23, 59), lastGreetingDayKey: key, isEnabled: true))
+        #expect(!gate.shouldGreet(now: date(2026, 12, 27, 13, 30), lastGreetingDayKey: key, isEnabled: true))
+        #expect(!gate.shouldGreet(now: date(2026, 12, 27, 23, 59), lastGreetingDayKey: key, isEnabled: true))
     }
 
-    func testUnlockBeforeDayStartCountsAsPreviousDay() {
+    @Test func unlockBeforeDayStartCountsAsPreviousDay() {
         let gate = GreetingGate(dayStartHour: 4, calendar: seoul)
-        XCTAssertEqual(gate.dayKey(for: date(2026, 12, 27, 2, 30)), "2026-12-26")
-        XCTAssertEqual(gate.dayKey(for: date(2026, 12, 27, 4, 0)), "2026-12-27")
+        #expect(gate.dayKey(for: date(2026, 12, 27, 2, 30)) == "2026-12-26")
+        #expect(gate.dayKey(for: date(2026, 12, 27, 4, 0)) == "2026-12-27")
         // Greeted at 9 AM on the 26th, stayed up until 2:30 AM: no second greeting.
         let key = gate.dayKey(for: date(2026, 12, 26, 9))
-        XCTAssertFalse(gate.shouldGreet(now: date(2026, 12, 27, 2, 30), lastGreetingDayKey: key, isEnabled: true))
+        #expect(!gate.shouldGreet(now: date(2026, 12, 27, 2, 30), lastGreetingDayKey: key, isEnabled: true))
     }
 
-    func testNextMorningGreetsAgain() {
+    @Test func nextMorningGreetsAgain() {
         let gate = GreetingGate(dayStartHour: 4, calendar: seoul)
         let key = gate.dayKey(for: date(2026, 12, 26, 9))
-        XCTAssertTrue(gate.shouldGreet(now: date(2026, 12, 27, 7, 45), lastGreetingDayKey: key, isEnabled: true))
+        #expect(gate.shouldGreet(now: date(2026, 12, 27, 7, 45), lastGreetingDayKey: key, isEnabled: true))
     }
 
-    func testYearBoundary() {
+    @Test func yearBoundary() {
         let gate = GreetingGate(dayStartHour: 4, calendar: seoul)
-        XCTAssertEqual(gate.dayKey(for: date(2027, 1, 1, 1)), "2026-12-31")
-        XCTAssertEqual(gate.dayKey(for: date(2027, 1, 1, 6)), "2027-01-01")
+        #expect(gate.dayKey(for: date(2027, 1, 1, 1)) == "2026-12-31")
+        #expect(gate.dayKey(for: date(2027, 1, 1, 6)) == "2027-01-01")
     }
 
-    func testDisabledNeverGreets() {
+    @Test func disabledNeverGreets() {
         let gate = GreetingGate(dayStartHour: 4, calendar: seoul)
-        XCTAssertFalse(gate.shouldGreet(now: date(2026, 12, 27, 8), lastGreetingDayKey: nil, isEnabled: false))
+        #expect(!gate.shouldGreet(now: date(2026, 12, 27, 8), lastGreetingDayKey: nil, isEnabled: false))
     }
 
-    func testDayStartHourIsClamped() {
-        XCTAssertEqual(GreetingGate(dayStartHour: 30, calendar: seoul).dayStartHour, 23)
-        XCTAssertEqual(GreetingGate(dayStartHour: -2, calendar: seoul).dayStartHour, 0)
+    @Test func dayStartHourIsClamped() {
+        #expect(GreetingGate(dayStartHour: 30, calendar: seoul).dayStartHour == 23)
+        #expect(GreetingGate(dayStartHour: -2, calendar: seoul).dayStartHour == 0)
     }
 
-    func testMidnightDayStart() {
+    @Test func midnightDayStart() {
         let gate = GreetingGate(dayStartHour: 0, calendar: seoul)
-        XCTAssertEqual(gate.dayKey(for: date(2026, 12, 27, 0, 10)), "2026-12-27")
+        #expect(gate.dayKey(for: date(2026, 12, 27, 0, 10)) == "2026-12-27")
     }
 
-    func testInMemoryStoreRoundTrip() {
+    @Test func inMemoryStoreRoundTrip() {
         let store = InMemoryGreetingStore()
-        XCTAssertNil(store.lastGreetingDayKey)
+        #expect(store.lastGreetingDayKey == nil)
         store.lastGreetingDayKey = "2026-12-27"
-        XCTAssertEqual(store.lastGreetingDayKey, "2026-12-27")
+        #expect(store.lastGreetingDayKey == "2026-12-27")
     }
 
-    func testUserDefaultsStoreRoundTripAndClear() {
+    @Test func userDefaultsStoreRoundTripAndClear() {
         let suite = "dayBookends.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = UserDefaultsGreetingStore(defaults: defaults)
         store.lastGreetingDayKey = "2026-12-27"
-        XCTAssertEqual(UserDefaultsGreetingStore(defaults: defaults).lastGreetingDayKey, "2026-12-27")
+        #expect(UserDefaultsGreetingStore(defaults: defaults).lastGreetingDayKey == "2026-12-27")
         store.lastGreetingDayKey = nil
-        XCTAssertNil(store.lastGreetingDayKey)
+        #expect(store.lastGreetingDayKey == nil)
     }
 
-    func testTimeAwarePhrase() {
-        XCTAssertEqual(GreetingPhrase.firstUnlockText(hour: 7, timeAware: true), "good morning")
-        XCTAssertEqual(GreetingPhrase.firstUnlockText(hour: 14, timeAware: true), "good afternoon")
-        XCTAssertEqual(GreetingPhrase.firstUnlockText(hour: 20, timeAware: true), "good evening")
-        XCTAssertEqual(GreetingPhrase.firstUnlockText(hour: 2, timeAware: true), "good evening")
-        XCTAssertEqual(GreetingPhrase.firstUnlockText(hour: 20, timeAware: false), "good morning")
+    @Test func timeAwarePhrase() {
+        #expect(GreetingPhrase.firstUnlockText(hour: 7, timeAware: true) == "good morning")
+        #expect(GreetingPhrase.firstUnlockText(hour: 14, timeAware: true) == "good afternoon")
+        #expect(GreetingPhrase.firstUnlockText(hour: 20, timeAware: true) == "good evening")
+        #expect(GreetingPhrase.firstUnlockText(hour: 2, timeAware: true) == "good evening")
+        #expect(GreetingPhrase.firstUnlockText(hour: 20, timeAware: false) == "good morning")
     }
 }
