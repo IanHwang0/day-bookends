@@ -28,6 +28,7 @@ struct SnapshotTests {
             }, to: folder.appendingPathComponent("\(name).png"))
         }
         let rig = Rig()
+        rig.settings.appsToLaunch = ["/System/Applications/Notes.app", "/Applications/Moved Away.app"]
         try await save(DayBookendsSettingsView(controller: rig.controller), size: CGSize(width: 520, height: 900),
                        after: {}, to: folder.appendingPathComponent("settings.png"))
     }

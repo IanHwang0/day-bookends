@@ -52,6 +52,11 @@ public struct DayBookendsSettingsView: View {
                             .resizable()
                             .frame(width: 18, height: 18)
                         Text(FileManager.default.displayName(atPath: path))
+                        if !FileManager.default.fileExists(atPath: path) {
+                            Text("찾을 수 없어요. 지우고 다시 추가해 주세요.")
+                                .font(.caption)
+                                .foregroundStyle(.red)
+                        }
                         Spacer()
                         Button(role: .destructive) {
                             settings.appsToLaunch.removeAll { $0 == path }

@@ -25,3 +25,4 @@
 - 2026-12-27: Round 10: the morning greeting waits while the moon button is listening; a preview can no longer replace a real good night (the Mac then stayed awake) or a real morning greeting (its apps then did not open).
 - 2026-12-27: Round 11: with VoiceOver on, the good night countdown is always 10 seconds, so there is time to hear how to cancel (not tried with VoiceOver on yet).
 - 2026-12-27: Round 12: understands more everyday sentences ("잘 거예요", "자려고", "자야 돼", "time for bed") and no longer takes "잘 자고 일어났어" or "how did you sleep" for good night. Text only, not a real voice.
+- 2026-12-27: Round 13: settings say when a morning app can no longer be found (before, it was skipped silently). Checked in a settings snapshot.
