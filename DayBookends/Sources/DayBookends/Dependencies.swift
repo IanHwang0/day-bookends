@@ -18,7 +18,7 @@ protocol OverlayPresenting: AnyObject {
 
 @MainActor
 protocol NightListening: AnyObject {
-    func start(localeID: String,
+    func start(localeID: String, hints: [String],
                timeout: TimeInterval,
                onTranscript: @escaping (String) -> Void,
                onFinish: @escaping (Error?) -> Void)

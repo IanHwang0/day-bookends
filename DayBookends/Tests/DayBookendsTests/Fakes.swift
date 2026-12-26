@@ -55,7 +55,7 @@ final class FakeListener: NightListening {
     var onTranscript: ((String) -> Void)?
     var onFinish: ((Error?) -> Void)?
 
-    func start(localeID: String, timeout: TimeInterval,
+    func start(localeID: String, hints: [String], timeout: TimeInterval,
                onTranscript: @escaping (String) -> Void, onFinish: @escaping (Error?) -> Void) {
         startCount += 1
         self.onTranscript = onTranscript

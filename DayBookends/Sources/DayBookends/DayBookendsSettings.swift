@@ -49,6 +49,12 @@ public final class DayBookendsSettings: ObservableObject {
     /// Minutes after midnight.
     @Published public var bedtimeMinute: Int { didSet { defaults.set(bedtimeMinute, forKey: Keys.bedtimeMinute) } }
 
+    /// Korean anywhere in the list counts: many Korean speakers run macOS in
+    /// English, and the Korean recognizer still hears "good night" as "굿나잇".
+    static func defaultListeningLocale(preferredLanguages: [String]) -> String {
+        preferredLanguages.contains { $0 == "ko" || $0.hasPrefix("ko-") } ? "ko-KR" : "en-US"
+    }
+
     public init(defaults: UserDefaults) {
         self.defaults = defaults
         morningEnabled = defaults.object(forKey: Keys.morningEnabled) as? Bool ?? true
@@ -60,8 +66,8 @@ public final class DayBookendsSettings: ObservableObject {
         appsToLaunch = defaults.stringArray(forKey: Keys.appsToLaunch) ?? []
         nightAction = defaults.string(forKey: Keys.nightAction).flatMap(NightAction.init(rawValue:)) ?? .sleep
         extraKeywords = defaults.stringArray(forKey: Keys.extraKeywords) ?? []
-        let systemIsKorean = Locale.preferredLanguages.first?.hasPrefix("ko") ?? false
-        listeningLocaleID = defaults.string(forKey: Keys.listeningLocaleID) ?? (systemIsKorean ? "ko-KR" : "en-US")
+        listeningLocaleID = defaults.string(forKey: Keys.listeningLocaleID)
+            ?? Self.defaultListeningLocale(preferredLanguages: Locale.preferredLanguages)
         confirmSeconds = defaults.object(forKey: Keys.confirmSeconds) as? Int ?? 4
         bedtimeEnabled = defaults.object(forKey: Keys.bedtimeEnabled) as? Bool ?? false
         bedtimeMinute = defaults.object(forKey: Keys.bedtimeMinute) as? Int ?? 23 * 60 + 30

@@ -198,6 +198,7 @@ public final class DayBookendsController: ObservableObject {
         let matcher = settings.matcher
         listener.start(
             localeID: settings.listeningLocaleID,
+            hints: matcher.keywords,
             timeout: 8,
             onTranscript: { [weak self] text in
                 guard let self, case .listening = self.nightState else { return }

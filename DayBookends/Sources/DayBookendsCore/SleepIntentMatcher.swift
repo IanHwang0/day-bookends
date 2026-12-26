@@ -10,6 +10,7 @@ public struct SleepIntentMatcher: Sendable, Equatable {
     public static let defaultKeywords: [String] = [
         "sleep", "good night", "goodnight", "go to bed", "going to bed", "bedtime",
         "잘게", "잘 자", "잘래", "자러", "잘 거야", "굿나잇", "취침",
+        "굿나이트", "잔다", "자야겠", "자야지", "잘 시간",
     ]
 
     public static let defaultNegations: [String] = [
@@ -18,6 +19,7 @@ public struct SleepIntentMatcher: Sendable, Equatable {
         "not", "don't", "can't", "won't", "didn't", "couldn't", "shouldn't", "sleep later",
         "안 잘", "안 자", "자지 마", "못 자", "아직 안", "취소",
         "자러 안", "자러 가지", "자기 싫", "자러 가기 싫", "잘 거 아니", "이따 잘", "이따가 잘", "나중에 잘",
+        "시간 아니", "시간이 아니", "잔다고", "잔다는",
         // Same sounds, different meaning: cutting finely, cutting well, grown well.
         "잘게 썰", "잘게 잘라", "잘게 자르", "잘게 다져", "잘게 다진", "잘게 부", "잘게 쪼",
         "잘 자르", "잘 자란", "잘 자랐",

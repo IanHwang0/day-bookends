@@ -62,6 +62,7 @@ final class NightListener: NightListening {
     /// Calls `onTranscript` with each partial transcript and `onFinish` once
     /// when listening ends without `stop()` (timeout, error or final result).
     func start(localeID: String,
+               hints: [String],
                timeout: TimeInterval,
                onTranscript: @escaping (String) -> Void,
                onFinish: @escaping (Error?) -> Void) {
@@ -88,7 +89,7 @@ final class NightListener: NightListening {
             }
             guard let self, self.isListening, self.session == session else { return }
             do {
-                try self.begin(localeID: localeID)
+                try self.begin(localeID: localeID, hints: hints)
                 self.timeoutTask = Task { [weak self] in
                     try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
                     guard !Task.isCancelled else { return }
@@ -126,7 +127,7 @@ final class NightListener: NightListening {
         callback?(error)
     }
 
-    private func begin(localeID: String) throws {
+    private func begin(localeID: String, hints: [String]) throws {
         guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeID)), recognizer.isAvailable else {
             throw ListenError.recognizerUnavailable(localeID)
         }
@@ -138,6 +139,8 @@ final class NightListener: NightListening {
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = true
         request.taskHint = .dictation
+        // Short sentences give the recognizer little to go on, so tell it what to expect.
+        request.contextualStrings = Array(hints.prefix(100))
         self.request = request
 
         let engine = AVAudioEngine()
