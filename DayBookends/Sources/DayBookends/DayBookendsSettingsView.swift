@@ -10,8 +10,8 @@ public struct DayBookendsSettingsView: View {
     @ObservedObject private var controller: DayBookendsController
     @State private var newKeyword = ""
     @State private var keywordError: String?
-    @State private var loginError: String?
-    @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @State private var loginError = LaunchAtLogin.system.notice
+    @State private var launchAtLogin = LaunchAtLogin.system.isOn
 
     @MainActor
     public init(controller: DayBookendsController) {
@@ -143,16 +143,9 @@ public struct DayBookendsSettingsView: View {
                     .onChange(of: launchAtLogin) { _, enabled in
                         // Also runs when a failure below flips the switch back.
                         // Without this check that second run hides the real error.
-                        guard enabled != LaunchAtLogin.isEnabled else { return }
-                        do {
-                            try LaunchAtLogin.setEnabled(enabled)
-                            loginError = enabled && !LaunchAtLogin.isEnabled
-                                ? "시스템 설정 > 일반 > 로그인 항목에서 허용해 주세요."
-                                : nil
-                        } catch {
-                            loginError = error.localizedDescription
-                            launchAtLogin = LaunchAtLogin.isEnabled
-                        }
+                        guard enabled != LaunchAtLogin.system.isOn else { return }
+                        loginError = LaunchAtLogin.system.set(enabled)
+                        launchAtLogin = LaunchAtLogin.system.isOn
                     }
                 if let loginError {
                     Text(loginError).foregroundStyle(.red)
@@ -163,6 +156,11 @@ public struct DayBookendsSettingsView: View {
         }
         .formStyle(.grouped)
         .frame(minWidth: 460, minHeight: 560)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            // The owner may be coming back from allowing it in System Settings.
+            loginError = LaunchAtLogin.system.notice
+            launchAtLogin = LaunchAtLogin.system.isOn
+        }
     }
 
     private var bedtimeDate: Binding<Date> {

@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 164 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (33 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 170 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (33 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds; the Round 20 build ran 45 s the same way. Hovering and clicking on the real screen is not checked yet.
 - **In progress:** Improvement rounds on good morning / good night.
 - **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
@@ -51,3 +51,4 @@
 - 2026-12-27: Round 34: "5 more minutes" on the bedtime reminder did nothing in the last minutes of its three-hour window (and an unanswered reminder stayed up in the last ten); it now closes until tomorrow. Tested with fixed dates, not at a real bedtime.
 - 2026-12-27: Round 35: speech recognition messages name the language ("한국어") instead of its code ("ko-KR").
 - 2026-12-27: Round 36: "not tonight" pressed while the clock was wrongly set ahead no longer silences the bedtime reminder until that date. Tested with fixed dates.
+- 2026-12-27: Round 37: "launch at login" can be turned off while macOS still waits for approval (before, the switch did nothing and the request stayed). The approval note also updates when the app becomes active again. Tested with a fake login item; the real Login Items were not touched. Not bundled yet: the owner was running the Round 36 build from `dist/`.
