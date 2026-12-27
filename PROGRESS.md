@@ -5,9 +5,9 @@
 - **Good morning redesign (code done):** original handwriting (`PenScript`, a-z only; other names such as 지후 go in the plain line below), layered 3D waves, stays 20 s (hard limit 28 s, any key closes), today's plan and pet from ani-plan.
 - **ani-plan link:** its source is `~/Dev/streak-widget`; we only read its files (`AniPlanLink`, `DayPlan`). Launching JihuNotch also opens ani-plan (can be turned off in settings).
 - **Placeholders:** app name is one line in `NotchApp/Sources/NotchShell/AppIdentity.swift`; what it calls the owner is chosen at first run and changed in settings.
-- **Checked for real:** only older builds, launched with `--no-greetings`. The redesign was checked in rendered pictures and tests, not live: first-run window, ani-plan opening at launch, the greeting animation and the real plan on screen are untried. Hovering and clicking are not checked yet either.
+- **Checked for real:** the redesign build runs from `NotchApp/dist` since 2026-12-27 (one short look: notch window at x 751, 209 x 41 pt, 0% CPU, no crash report). The owner name was saved as "Jihu" seconds after launch, so the first-run window works. Untried: ani-plan opening at launch (it was already running), the greeting animation and the real plan on screen, hovering and clicking.
 - **In progress:** nothing half-edited.
-- **Next:** with the owner's OK, rebuild and restart `NotchApp/dist/JihuNotch.app` (it replaces the running app), then try the first-run window and the morning preview, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
+- **Next:** owner looks at the morning preview in settings and gives feedback, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
 - **Rules:** local commits only. Ask before pushing or adding third-party code.
 
 ## Notch frame in short
