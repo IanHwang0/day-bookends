@@ -7,16 +7,17 @@ final class FakePresenter: OverlayPresenting {
     private(set) var isShowing = false
     private(set) var countdowns: [Int] = []
     private(set) var closeNowCount = 0
-    private(set) var morningNotes: [String?] = []
+    private(set) var mornings: [MorningContent] = []
+    var morningNotes: [String?] { mornings.map(\.note) }
     var onCancel: (() -> Void)?
     /// When true, `dismiss` waits for `finishDissolve()`, like the real animation.
     var holdsDissolve = false
     private var completions: [() -> Void] = []
     var isDissolving: Bool { !completions.isEmpty }
 
-    func presentMorning(lettering: Lettering, note: String?, onWritten: @escaping () -> Void, onFinished: @escaping () -> Void) {
+    func presentMorning(_ content: MorningContent, onWritten: @escaping () -> Void, onFinished: @escaping () -> Void) {
         isShowing = true
-        morningNotes.append(note)
+        mornings.append(content)
         pendingWritten = onWritten
     }
 
@@ -109,6 +110,13 @@ final class Spoken {
     var lines: [String] = []
 }
 
+extension OverlayPresenting {
+    /// For tests that only care about the timing.
+    func presentMorning(lettering: Lettering, note: String?, onWritten: @escaping () -> Void, onFinished: @escaping () -> Void) {
+        presentMorning(MorningContent(lettering: lettering, note: note), onWritten: onWritten, onFinished: onFinished)
+    }
+}
+
 /// A controller wired to fakes, with its own throwaway settings.
 /// Stands still unless a test moves it, so a busy Mac can't trip the time checks.
 @MainActor
@@ -127,8 +135,9 @@ final class Rig {
     let settings: DayBookendsSettings
     let controller: DayBookendsController
     let spoken: Spoken
+    private(set) var aniPlanOpens = 0
 
-    init(tick: TimeInterval = 0.01, voiceOver: Bool = false) {
+    init(tick: TimeInterval = 0.01, voiceOver: Bool = false, companion: MorningCompanion = MorningCompanion()) {
         settings = DayBookendsSettings(defaults: MemoryDefaults())
         settings.chimeEnabled = false
         settings.confirmSeconds = 2
@@ -136,11 +145,15 @@ final class Rig {
         self.spoken = spoken
         let clock = FakeClock()
         self.clock = clock
+        var opened: () -> Void = {}
         controller = DayBookendsController(settings: settings, store: store, presenter: presenter,
                                            listener: listener, power: power, countdownTick: tick,
                                            clock: .init(now: { clock.now }, awake: { clock.awake }),
                                            isVoiceOverOn: { voiceOver },
-                                           announce: { spoken.lines.append($0) })
+                                           announce: { spoken.lines.append($0) },
+                                           companion: { _ in companion },
+                                           openAniPlan: { opened() })
+        opened = { [weak self] in self?.aniPlanOpens += 1 }
     }
 }
 

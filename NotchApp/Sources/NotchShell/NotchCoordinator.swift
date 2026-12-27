@@ -103,7 +103,7 @@ public final class NotchCoordinator {
         for item in modules.flatMap({ $0.makeMenuItems() }) { menu.addItem(ActionMenuItem(item)) }
         if !menu.items.isEmpty { menu.addItem(.separator()) }
         menu.addItem(ActionMenuItem(NotchMenuItem("설정…", action: { [openSettings] in openSettings() })))
-        menu.addItem(ActionMenuItem(NotchMenuItem("JihuNotch 끝내기", action: { NSApp.terminate(nil) })))
+        menu.addItem(ActionMenuItem(NotchMenuItem("\(AppIdentity.name) 끝내기", action: { NSApp.terminate(nil) })))
         return menu
     }
 }

@@ -1,5 +1,21 @@
 import AppKit
 import SwiftUI
+import DayBookendsCore
+
+/// Everything the good morning screen shows.
+struct MorningContent {
+    var lettering: Lettering
+    var line: String?
+    var note: String?
+    var plan: DayPlan?
+    var pet: PetArt?
+
+    /// What VoiceOver says when the screen appears.
+    var spoken: String {
+        [lettering.text, line, note, plan?.open.first.map { "Start with \($0.text)" }]
+            .compactMap { $0 }.joined(separator: ". ")
+    }
+}
 
 /// State shared by every overlay window (one per screen).
 @MainActor
@@ -17,6 +33,10 @@ final class OverlayModel: ObservableObject {
     @Published var countdown: Int?
     /// A quiet line under the morning words.
     @Published var note: String?
+    /// The typed part of the greeting, under the lettering.
+    @Published var line: String?
+    @Published var plan: DayPlan?
+    @Published var pet: PetArt?
     @Published var actionLabel = ""
     @Published var fadeDuration: Double = 0.8
     var writeDuration: Double = 3.0
@@ -35,12 +55,13 @@ final class OverlayPresenter: OverlayPresenting {
     struct Timing {
         var appear: Double = 0.6
         var write: Double = 3.0
-        var hold: Double = 1.1
-        var leave: Double = 0.8
+        /// How long the finished morning greeting stays. Any key or click ends it.
+        var hold: Double = 20
+        var leave: Double = 1.0
         /// The morning overlay never blocks the Mac for longer than this.
-        var hardLimit: Double = 7.0
+        var hardLimit: Double = 28
 
-        static let reducedMotion = Timing(appear: 0.2, write: 0.9, hold: 0.8, leave: 0.4, hardLimit: 4.0)
+        static let reducedMotion = Timing(appear: 0.2, write: 0.9, hold: 20, leave: 0.4, hardLimit: 25)
     }
 
     let model = OverlayModel()
@@ -86,13 +107,16 @@ final class OverlayPresenter: OverlayPresenting {
     /// Appears, writes the words, holds, then dissolves into the desktop.
     /// Any key or click skips ahead. `onWritten` fires once, even when skipped,
     /// or closed early by sleep, so the morning apps always open.
-    func presentMorning(lettering: Lettering, note: String?, onWritten: @escaping () -> Void, onFinished: @escaping () -> Void) {
+    func presentMorning(_ content: MorningContent, onWritten: @escaping () -> Void, onFinished: @escaping () -> Void) {
         let t = timing
-        show(style: .morning, lettering: lettering, writeDuration: t.write)
+        show(style: .morning, lettering: content.lettering, writeDuration: t.write)
 
         pendingWritten = onWritten
-        model.note = note
-        announce([lettering.text, note].compactMap { $0 }.joined(separator: ". "))
+        model.line = content.line
+        model.note = content.note
+        model.plan = content.plan
+        model.pet = content.pet
+        announce(content.spoken)
 
         installMonitor(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] event in
             guard Self.skipsMorning(event) else { return nil }
@@ -214,7 +238,10 @@ final class OverlayPresenter: OverlayPresenting {
         model.writeDuration = writeDuration
         model.isWritten = false
         model.countdown = nil
+        model.line = nil
         model.note = nil
+        model.plan = nil
+        model.pet = nil
         model.actionLabel = ""
         model.onCancel = nil
         model.fadeDuration = timing.leave
@@ -343,13 +370,8 @@ struct BookendOverlayView: View {
                     duration: model.writeDuration)
                     .frame(maxWidth: 920, maxHeight: 300)
 
-                if model.style == .morning, let note = model.note {
-                    Text(note)
-                        .font(.system(size: 20, weight: .medium, design: .rounded))
-                        .foregroundStyle(model.style.secondaryText)
-                        // Fades in as the words finish.
-                        .opacity(model.isWritten ? 1 : 0)
-                        .animation(.easeIn(duration: 0.6).delay(model.writeDuration * 0.6), value: model.isWritten)
+                if model.style == .morning {
+                    morningDetails.modifier(FadesInAfterWriting(model: model))
                 }
 
                 if model.style == .night, let seconds = model.countdown {
@@ -375,11 +397,49 @@ struct BookendOverlayView: View {
                 }
             }
             .padding(80)
+
+            if model.style == .morning {
+                Text("아무 키나 누르면 닫혀요")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(model.style.secondaryText)
+                    .modifier(FadesInAfterWriting(model: model))
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, 32)
+            }
         }
         .opacity(model.phase == .visible ? 1 : 0)
         .scaleEffect(model.phase == .leaving ? 1.06 : 1)
         .blur(radius: model.phase == .leaving ? 14 : 0)
         .animation(.easeInOut(duration: model.fadeDuration), value: model.phase)
         .ignoresSafeArea()
+    }
+
+    @ViewBuilder private var morningDetails: some View {
+        VStack(spacing: 28) {
+            if let line = model.line {
+                Text(line)
+                    .font(.system(size: 30, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+            }
+            if model.pet != nil || model.plan?.items.isEmpty == false {
+                MorningPlanView(plan: model.plan, pet: model.pet, style: model.style)
+            }
+            if let note = model.note {
+                Text(note)
+                    .font(.system(size: 20, weight: .medium, design: .rounded))
+                    .foregroundStyle(model.style.secondaryText)
+            }
+        }
+    }
+}
+
+/// Fades in as the words finish.
+private struct FadesInAfterWriting: ViewModifier {
+    @ObservedObject var model: OverlayModel
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(model.isWritten ? 1 : 0)
+            .animation(.easeIn(duration: 0.6).delay(model.writeDuration * 0.6), value: model.isWritten)
     }
 }

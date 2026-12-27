@@ -46,6 +46,9 @@ public final class DayBookendsController: ObservableObject {
     private let clock: Clock
     private let isVoiceOverOn: () -> Bool
     private let announce: @MainActor (String) -> Void
+    /// Today's plan and pet from ani-plan.
+    private let companion: (Date) -> MorningCompanion
+    private let openAniPlan: @MainActor () -> Void
     private let settler = TranscriptSettler()
     private var started = false
     /// Changes whenever a good night starts, is cancelled or is interrupted. The
@@ -58,13 +61,17 @@ public final class DayBookendsController: ObservableObject {
 
     public convenience init(settings: DayBookendsSettings, store: GreetingStore) {
         self.init(settings: settings, store: store, presenter: OverlayPresenter(),
-                  listener: NightListener(), power: PowerController())
+                  listener: NightListener(), power: PowerController(),
+                  companion: { AniPlanLink().companion(at: $0) },
+                  openAniPlan: { AppLauncher.openMorningApps([AniPlanLink().app?.path].compactMap { $0 }) })
     }
 
     init(settings: DayBookendsSettings, store: GreetingStore, presenter: OverlayPresenting,
          listener: NightListening, power: PowerPerforming, countdownTick: TimeInterval = 1, clock: Clock = Clock(),
          isVoiceOverOn: @escaping () -> Bool = { NSWorkspace.shared.isVoiceOverEnabled },
-         announce: @escaping @MainActor (String) -> Void = OverlayPresenter.speak) {
+         announce: @escaping @MainActor (String) -> Void = OverlayPresenter.speak,
+         companion: @escaping (Date) -> MorningCompanion = { _ in MorningCompanion() },
+         openAniPlan: @escaping @MainActor () -> Void = {}) {
         self.settings = settings
         self.store = store
         bedtime = BedtimeReminder(settings: settings, store: store)
@@ -75,6 +82,8 @@ public final class DayBookendsController: ObservableObject {
         self.clock = clock
         self.isVoiceOverOn = isVoiceOverOn
         self.announce = announce
+        self.companion = companion
+        self.openAniPlan = openAniPlan
     }
 
     // MARK: Lifecycle
@@ -86,6 +95,8 @@ public final class DayBookendsController: ObservableObject {
         monitor.onEvent = { [weak self] event in self?.handle(event) }
         monitor.start()
         bedtime.start()
+        // One app to launch: the planner comes along with this one.
+        if settings.opensAniPlan { openAniPlan() }
         // The app usually starts at login, which is itself the first unlock.
         scheduleGreetCheck(after: 1.5)
     }
@@ -220,9 +231,15 @@ public final class DayBookendsController: ObservableObject {
             chime.play(volume: settings.chimeVolume)
         }
         let apps = opensApps ? settings.appsToLaunch : []
+        let greeting = MorningGreeting(phrase: text, name: settings.ownerName)
+        let today = settings.showsAniPlan ? companion(date) : MorningCompanion()
         presenter.presentMorning(
-            lettering: LetteringLibrary.firstUnlock(text: text),
-            note: settings.showsRest ? RestNote.text(restStartedAt: store.restStartedAt, now: date) : nil,
+            MorningContent(
+                lettering: LetteringLibrary.firstUnlock(text: greeting.lettering),
+                line: greeting.line,
+                note: settings.showsRest ? RestNote.text(restStartedAt: store.restStartedAt, now: date) : nil,
+                plan: today.plan,
+                pet: today.pet),
             onWritten: { [weak self] in
                 self?.unseenGreeting = nil
                 AppLauncher.openMorningApps(apps)

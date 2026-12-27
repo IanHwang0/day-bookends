@@ -6,6 +6,7 @@ import NotchShell
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let notchSettings = NotchSettings()
     private lazy var settingsWindow = SettingsWindow(settings: notchSettings, controller: .shared)
+    private lazy var nameSetup = NameSetupWindow(settings: .shared)
     private lazy var coordinator = NotchCoordinator(
         modules: [DayBookendsModule(controller: .shared)],
         settings: notchSettings,
@@ -19,7 +20,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         // For checking the frame alone: no greeting appears and none is recorded.
-        if !CommandLine.arguments.contains("--no-greetings") { DayBookendsController.shared.start() }
+        if !CommandLine.arguments.contains("--no-greetings") {
+            if NameSetupWindow.isNeeded(.shared) {
+                nameSetup.open { DayBookendsController.shared.start() }
+            } else {
+                DayBookendsController.shared.start()
+            }
+        }
         coordinator.start()
     }
 

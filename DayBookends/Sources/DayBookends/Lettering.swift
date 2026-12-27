@@ -11,23 +11,43 @@ struct Lettering {
     /// True when the path is a font outline (placeholder) rather than a
     /// single-stroke handwriting path. Outlines get a soft fill at the end.
     var isOutline: Bool
+    /// In screen points, unless `scalesLine` is set.
     var lineWidth: CGFloat
+    /// True when `lineWidth` is in path units and grows and shrinks with the
+    /// words, so a short and a long greeting look written with the same pen.
+    var scalesLine = false
 
     static let empty = Lettering(text: "", path: Path(), isOutline: false, lineWidth: 1)
 }
 
 enum LetteringLibrary {
-    /// Real handwriting from GoodMorning.svg when it has been drawn, otherwise
-    /// the words in a script font.
+    /// Real handwriting from GoodMorning.svg when it has been drawn, then the
+    /// app's own pen alphabet, and a script font for anything it cannot write.
     static func firstUnlock(text: String) -> Lettering {
         if text == GreetingPhrase.morning, let svg = SVGLettering.load(named: "GoodMorning", text: text) {
             return svg
         }
-        return GlyphLettering.make(text: text)
+        return written(text)
     }
 
     static func night() -> Lettering {
-        SVGLettering.load(named: "GoodNight", text: GreetingPhrase.night) ?? GlyphLettering.make(text: GreetingPhrase.night)
+        SVGLettering.load(named: "GoodNight", text: GreetingPhrase.night) ?? written(GreetingPhrase.night)
+    }
+
+    private static func written(_ text: String) -> Lettering {
+        PenLettering.make(text: text) ?? GlyphLettering.make(text: text)
+    }
+}
+
+/// The words in the app's own joined-up handwriting: one thick round line,
+/// written in the order a hand would write it.
+enum PenLettering {
+    /// In path units, where a small letter is 100 high.
+    static let penWidth: CGFloat = 17
+
+    static func make(text: String) -> Lettering? {
+        guard let commands = PenScript.commands(for: text) else { return nil }
+        return Lettering(text: text, path: Path(commands: commands), isOutline: false, lineWidth: penWidth, scalesLine: true)
     }
 }
 
@@ -113,11 +133,19 @@ extension CGPoint {
 /// Scales any lettering path to fit the view while keeping its proportions.
 struct LetteringShape: Shape {
     let source: Path
+    /// Pen width in path units. Kept inside the view, so thick strokes are not cut.
+    var penWidth: CGFloat = 0
+
+    static func scale(of source: Path, penWidth: CGFloat, in size: CGSize) -> CGFloat {
+        let bounds = source.boundingRect
+        guard bounds.width > 0, bounds.height > 0, size.width > 0, size.height > 0 else { return 0 }
+        return min(size.width / (bounds.width + penWidth), size.height / (bounds.height + penWidth))
+    }
 
     func path(in rect: CGRect) -> Path {
         let bounds = source.boundingRect
-        guard bounds.width > 0, bounds.height > 0, rect.width > 0, rect.height > 0 else { return Path() }
-        let scale = min(rect.width / bounds.width, rect.height / bounds.height)
+        let scale = Self.scale(of: source, penWidth: penWidth, in: rect.size)
+        guard scale > 0 else { return Path() }
         let transform = CGAffineTransform(
             a: scale, b: 0, c: 0, d: scale,
             tx: rect.midX - bounds.midX * scale,
@@ -126,7 +154,7 @@ struct LetteringShape: Shape {
     }
 }
 
-/// Writes the words stroke by stroke, with a soft glow underneath.
+/// Writes the words stroke by stroke, floating above the background.
 struct LetteringView: View {
     let lettering: Lettering
     let isWritten: Bool
@@ -134,22 +162,24 @@ struct LetteringView: View {
     let duration: Double
 
     var body: some View {
-        let shape = LetteringShape(source: lettering.path)
-        let progress: CGFloat = isWritten ? 1 : 0
-        ZStack {
-            shape
-                .trim(from: 0, to: progress)
-                .stroke(style.ink, style: StrokeStyle(lineWidth: lettering.lineWidth * 4, lineCap: .round, lineJoin: .round))
-                .blur(radius: 14)
-                .opacity(0.55)
-            shape
-                .trim(from: 0, to: progress)
-                .stroke(style.ink, style: StrokeStyle(lineWidth: lettering.lineWidth, lineCap: .round, lineJoin: .round))
-            if lettering.isOutline {
+        GeometryReader { proxy in
+            let penWidth = lettering.scalesLine ? lettering.lineWidth : 0
+            let shape = LetteringShape(source: lettering.path, penWidth: penWidth)
+            let lineWidth = lettering.scalesLine
+                ? lettering.lineWidth * LetteringShape.scale(of: lettering.path, penWidth: penWidth, in: proxy.size)
+                : lettering.lineWidth
+            let progress: CGFloat = isWritten ? 1 : 0
+            ZStack {
                 shape
-                    .fill(style.ink)
-                    .opacity(isWritten ? 1 : 0)
-                    .animation(.easeIn(duration: 0.7).delay(duration * 0.75), value: isWritten)
+                    .trim(from: 0, to: progress)
+                    .stroke(style.ink, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+                    .shadow(color: style.letteringShadow, radius: 14, x: 0, y: 10)
+                if lettering.isOutline {
+                    shape
+                        .fill(style.ink)
+                        .opacity(isWritten ? 1 : 0)
+                        .animation(.easeIn(duration: 0.7).delay(duration * 0.75), value: isWritten)
+                }
             }
         }
         .animation(.easeInOut(duration: duration), value: isWritten)

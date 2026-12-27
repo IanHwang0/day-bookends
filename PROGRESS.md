@@ -1,10 +1,13 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 170 tests). `NotchApp/`: the notch frame with three stages, hover rules, right-click menu, settings, several displays, and the moon button in it (33 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
-- **Checked for real:** the notch app was launched once with `--no-greetings`: window at x 751, 209 x 41 pt, no measurable CPU in 30 idle seconds; the Round 20 build ran 45 s the same way. Hovering and clicking on the real screen is not checked yet.
-- **In progress:** Improvement rounds on good morning / good night.
-- **Next:** Owner tries `NotchApp/dist/JihuNotch.app`, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 185 tests). `NotchApp/`: the notch frame, hover rules, right-click menu, settings, several displays, moon button, first-run name window (35 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Good morning redesign (code done):** original handwriting (`PenScript`, a-z only; other names such as 지후 go in the plain line below), layered 3D waves, stays 20 s (hard limit 28 s, any key closes), today's plan and pet from ani-plan.
+- **ani-plan link:** its source is `~/Dev/streak-widget`; we only read its files (`AniPlanLink`, `DayPlan`). Launching JihuNotch also opens ani-plan (can be turned off in settings).
+- **Placeholders:** app name is one line in `NotchApp/Sources/NotchShell/AppIdentity.swift`; what it calls the owner is chosen at first run and changed in settings.
+- **Checked for real:** only older builds, launched with `--no-greetings`. The redesign was checked in rendered pictures and tests, not live: first-run window, ani-plan opening at launch, the greeting animation and the real plan on screen are untried. Hovering and clicking are not checked yet either.
+- **In progress:** nothing half-edited.
+- **Next:** with the owner's OK, rebuild and restart `NotchApp/dist/JihuNotch.app` (it replaces the running app), then try the first-run window and the morning preview, then README checklist items 3-14 (voice, sleep). Quit Codenotch first: it draws in the same place.
 - **Rules:** local commits only. Ask before pushing or adding third-party code.
 
 ## Notch frame in short
@@ -52,3 +55,4 @@
 - 2026-12-27: Round 35: speech recognition messages name the language ("한국어") instead of its code ("ko-KR").
 - 2026-12-27: Round 36: "not tonight" pressed while the clock was wrongly set ahead no longer silences the bedtime reminder until that date. Tested with fixed dates.
 - 2026-12-27: Round 37: "launch at login" can be turned off while macOS still waits for approval (before, the switch did nothing and the request stayed). The approval note also updates when the app becomes active again. Tested with a fake login item; the real Login Items were not touched. Not bundled yet: the owner was running the Round 36 build from `dist/`.
+- 2026-12-27: Round 38: good morning redesign: handwriting and 3D background, 20 s hold, name setup (sir / 지후 / other), ani-plan's plan and pet on screen, ani-plan opens with the app, app name in one place. Pictures looked at (sample plan items, real dog sprite); not run live.

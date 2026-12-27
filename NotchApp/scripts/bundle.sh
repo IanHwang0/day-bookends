@@ -11,10 +11,13 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/JihuNotch" "$APP/Contents/MacOS/"
 cp -R "$BIN/DayBookends_DayBookends.bundle" "$APP/Contents/Resources/"
 PLIST="$APP/Contents/Info.plist"
+# The display name lives in one place, so renaming the app is a one-line change.
+NAME="$(sed -n 's/.*static let name = "\(.*\)".*/\1/p' Sources/NotchShell/AppIdentity.swift)"
+[ -n "$NAME" ]
 cp ../DayBookends/HostApp/Info-additions.plist "$PLIST"
 add() { /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$PLIST"; }
 add CFBundleIdentifier com.jihuian.jihunotch
-add CFBundleName JihuNotch
+add CFBundleName "$NAME"
 add CFBundleExecutable JihuNotch
 add CFBundlePackageType APPL
 add CFBundleShortVersionString 0.1

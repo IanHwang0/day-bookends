@@ -51,7 +51,7 @@ public final class SettingsWindow {
             .padding(.top, 8)
             .frame(width: 540, height: 620)
             let made = NSWindow(contentViewController: NSHostingController(rootView: view))
-            made.title = "JihuNotch 설정"
+            made.title = "\(AppIdentity.name) 설정"
             made.styleMask = [.titled, .closable]
             made.isReleasedWhenClosed = false
             made.center()

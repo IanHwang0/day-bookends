@@ -23,6 +23,9 @@ public struct DayBookendsSettingsView: View {
         Form {
             Section {
                 Toggle("하루 첫 잠금 해제 때 인사하기", isOn: $settings.morningEnabled)
+                TextField("부르는 이름", text: $settings.ownerName, prompt: Text("sir, 지후"))
+                Toggle("ani-plan의 오늘 계획과 펫 보여 주기", isOn: $settings.showsAniPlan)
+                Toggle("이 앱을 켤 때 ani-plan도 켜기", isOn: $settings.opensAniPlan)
                 Toggle("잘 자 뒤에 얼마나 쉬었는지 보여 주기", isOn: $settings.showsRest)
                 Toggle("오후·저녁엔 시간에 맞게 인사하기", isOn: $settings.timeAwareGreeting)
                 Stepper(value: $settings.dayStartHour, in: 0...12) {

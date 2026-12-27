@@ -9,6 +9,9 @@ public final class DayBookendsSettings: ObservableObject {
 
     private enum Keys {
         static let morningEnabled = "dayBookends.morningEnabled"
+        static let ownerName = "dayBookends.ownerName"
+        static let showsAniPlan = "dayBookends.showsAniPlan"
+        static let opensAniPlan = "dayBookends.opensAniPlan"
         static let timeAwareGreeting = "dayBookends.timeAwareGreeting"
         static let showsRest = "dayBookends.showsRest"
         static let dayStartHour = "dayBookends.dayStartHour"
@@ -26,6 +29,12 @@ public final class DayBookendsSettings: ObservableObject {
     private let defaults: UserDefaults
 
     @Published public var morningEnabled: Bool { didSet { defaults.set(morningEnabled, forKey: Keys.morningEnabled) } }
+    /// What the greeting calls the owner. Empty until they choose.
+    @Published public var ownerName: String { didSet { defaults.set(ownerName, forKey: Keys.ownerName) } }
+    /// Shows today's plan and pet from ani-plan in the morning.
+    @Published public var showsAniPlan: Bool { didSet { defaults.set(showsAniPlan, forKey: Keys.showsAniPlan) } }
+    /// Opens ani-plan together with this app.
+    @Published public var opensAniPlan: Bool { didSet { defaults.set(opensAniPlan, forKey: Keys.opensAniPlan) } }
     /// Shows how long it has been since good night.
     @Published public var showsRest: Bool { didSet { defaults.set(showsRest, forKey: Keys.showsRest) } }
     /// "good afternoon" / "good evening" when the first unlock is later in the day.
@@ -58,6 +67,9 @@ public final class DayBookendsSettings: ObservableObject {
     public init(defaults: UserDefaults) {
         self.defaults = defaults
         morningEnabled = defaults.object(forKey: Keys.morningEnabled) as? Bool ?? true
+        ownerName = defaults.string(forKey: Keys.ownerName) ?? ""
+        showsAniPlan = defaults.object(forKey: Keys.showsAniPlan) as? Bool ?? true
+        opensAniPlan = defaults.object(forKey: Keys.opensAniPlan) as? Bool ?? true
         showsRest = defaults.object(forKey: Keys.showsRest) as? Bool ?? true
         timeAwareGreeting = defaults.object(forKey: Keys.timeAwareGreeting) as? Bool ?? true
         dayStartHour = defaults.object(forKey: Keys.dayStartHour) as? Int ?? 4
