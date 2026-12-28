@@ -22,13 +22,38 @@ struct DriftTests {
         }
     }
 
+    /// Noise in a sky picture shows as blotches once it is stretched over the screen.
+    @Test func skyPicturesHaveNoNoise() throws {
+        for style in [BookendStyle.morning, .night] {
+            let image = try #require(SkyPictures.picture(style: style, at: 0))
+            let width = image.width, height = image.height
+            var pixels = [Float](repeating: 0, count: width * height * 4)
+            let context = try #require(CGContext(
+                data: &pixels, width: width, height: height, bitsPerComponent: 32, bytesPerRow: width * 16,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue
+                    | CGBitmapInfo.byteOrder32Little.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            var worst: Float = 0, brightest: Float = 0
+            for y in 0..<height {
+                for x in 1..<(width - 1) {
+                    for channel in 0..<3 {
+                        let i = (y * width + x) * 4 + channel
+                        worst = max(worst, abs(pixels[i] - (pixels[i - 4] + pixels[i + 4]) / 2))
+                        brightest = max(brightest, pixels[i])
+                    }
+                }
+            }
+            #expect(brightest > 0.1)
+            #expect(worst < 1.0 / 255)
+        }
+    }
+
     @Test func skyRoundIsCompleteAndClosed() throws {
         for style in [BookendStyle.morning, .night] {
             let pictures = SkyPictures.round(style: style)
             #expect(pictures.count == SkyPictures.count + 1)
             #expect(pictures.first === pictures.last)
-            // Eight bits would be dithered, and the dither shows once stretched.
-            #expect(pictures.allSatisfy { $0.bitsPerComponent == 16 })
         }
         if #available(macOS 15.0, *) {
             for (a, b) in zip(AnimatedBackground.meshPoints(at: 0), AnimatedBackground.meshPoints(at: AnimatedBackground.skyPeriod)) {

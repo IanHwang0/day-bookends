@@ -71,12 +71,21 @@ enum SkyPictures {
     private static var kept: (style: BookendStyle, images: [CGImage])?
 
     static func picture(style: BookendStyle, at t: Double) -> CGImage? {
-        let renderer = ImageRenderer(content: SkyView(style: style, t: t).frame(width: 360, height: 225))
+        let width = 360, height = 225
+        // Drawn into our own floating point picture: `ImageRenderer.cgImage` adds noise at any
+        // depth, which turns into blotches when stretched. `GrainView` adds it at full size.
+        guard let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB),
+              let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 16, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue
+                    | CGBitmapInfo.byteOrder16Little.rawValue)
+        else { return nil }
+        let renderer = ImageRenderer(content: SkyView(style: style, t: t)
+            .frame(width: CGFloat(width), height: CGFloat(height)))
         renderer.isOpaque = true
-        // Floating point. Eight bits come with dithering, which turns into blotches
-        // when the picture is stretched; `GrainView` adds it back at full size.
         renderer.colorMode = .extendedLinear
-        return renderer.cgImage
+        renderer.render { _, draw in draw(context) }
+        return context.makeImage()
     }
 
     /// The last one repeats the first, so the loop has no seam. Empty if any failed.
