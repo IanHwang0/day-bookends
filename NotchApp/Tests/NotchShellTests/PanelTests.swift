@@ -154,7 +154,7 @@ let external = ScreenShape(frame: CGRect(x: 1710, y: 0, width: 1920, height: 108
         let coordinator = NotchCoordinator(modules: [FakeModule()], settings: memorySettings(),
                                            openSettings: { opened += 1 }, screens: { [] })
         let menu = coordinator.makeMenu()
-        #expect(menu.items.map(\.title) == ["항목", "", "설정…", "JihuNotch 끝내기"])
+        #expect(menu.items.map(\.title) == ["항목", "", "설정…", "Day Bookends 끝내기"])
         menu.performActionForItem(at: 2)
         #expect(opened == 1)
     }

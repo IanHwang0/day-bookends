@@ -1,0 +1,59 @@
+# Tests and builds the app on a Mac. A version tag also publishes it as a release.
+name: build
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: bash scripts/check.sh
+      - name: Build the app
+        run: UNIVERSAL=1 NotchApp/scripts/bundle.sh
+      - name: Zip, then open the unzipped copy
+        run: |
+          cd NotchApp/dist
+          ditto -c -k --sequesterRsrc --keepParent "Day Bookends.app" DayBookends.zip
+          mkdir try && ditto -x -k DayBookends.zip try
+          codesign --verify --strict "try/Day Bookends.app"
+          lipo -archs "try/Day Bookends.app/Contents/MacOS/JihuNotch"
+          "try/Day Bookends.app/Contents/MacOS/JihuNotch" --no-greetings & pid=$!
+          sleep 10
+          kill -0 $pid && kill $pid
+          shasum -a 256 DayBookends.zip
+      - name: Draw the screens
+        run: |
+          mkdir -p "$RUNNER_TEMP/screens"
+          DAYBOOKENDS_SNAPSHOTS="$RUNNER_TEMP/screens" DayBookends/scripts/test.sh --filter SnapshotTests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: ${{ runner.temp }}/screens
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: NotchApp/dist/DayBookends.zip
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -q "CFBundleShortVersionString ${GITHUB_REF_NAME#v}\$" NotchApp/scripts/bundle.sh
+          gh release create "$GITHUB_REF_NAME" DayBookends.zip --title "Day Bookends ${GITHUB_REF_NAME#v} (베타)" --notes-file .github/release-notes.md

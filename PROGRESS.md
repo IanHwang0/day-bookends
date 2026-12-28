@@ -4,12 +4,12 @@
 - **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 188 tests). `NotchApp/`: the notch frame, hover rules, right-click menu, settings, several displays, moon button, first-run name window (35 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Good morning redesign (code done):** original handwriting (`PenScript`, a-z only; other names such as 지후 go in the plain line below), layered 3D waves, stays 20 s (hard limit 28 s, any key closes), today's plan and pet from ani-plan.
 - **ani-plan link:** its source is `~/Dev/streak-widget`; we only read its files (`AniPlanLink`, `DayPlan`). Launching JihuNotch also opens ani-plan (can be turned off in settings).
-- **Placeholders:** app name is one line in `NotchApp/Sources/NotchShell/AppIdentity.swift`; what it calls the owner is chosen at first run and changed in settings.
+- **Placeholders:** the app is named Day Bookends (2026-12-29; the target, executable and bundle ID stay JihuNotch so saved settings survive), one line in `NotchApp/Sources/NotchShell/AppIdentity.swift`; what it calls the owner is chosen at first run and changed in settings.
 - **Checked for real:** the redesign build runs from `NotchApp/dist` since 2026-12-27 (one short look: notch window at x 751, 209 x 41 pt, 0% CPU, no crash report). The owner name was saved as "Jihu" seconds after launch, so the first-run window works. The greeting itself was recorded in a test window with the real plan and pet: letters in order, about 60 updates a second. That screen uses most of one processor core while it is up, with or without the wave glow. Untried in the real app: ani-plan opening at launch (it was already running), hovering and clicking.
 - **In progress:** nothing half-edited. The running app in `NotchApp/dist` is older than the last wave fix (smooth glow, back wave lowered so the name stays readable): rebuild with `NotchApp/scripts/bundle.sh` after asking the owner.
 - **Next:** owner's feedback on the morning screen, then README checklist items 3-14 (voice, sleep). Codenotch has been quit.
 - **Setup (2026-12-28):** `SPEC.md`, `CLAUDE.md`, `scripts/check.sh` and `.claude/` added. Start from "Next session" in `SPEC.md`.
-- **Rules:** private GitHub repository `IanHwang0/day-bookends`. Ask before each push and before adding third-party code.
+- **Rules:** GitHub repository `IanHwang0/day-bookends`, public with a downloadable 0.1.0 beta since 2026-12-29. Ask before each push and before adding third-party code.
 
 ## Notch frame in short
 - `NotchCore`: `NotchLayout` (geometry, pill without a notch), `HoverMachine` (0.15 s peek, 0.4 s open, 0.6 s close; no timers while idle).

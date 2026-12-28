@@ -2,7 +2,7 @@ import SwiftUI
 
 /// First run: what the greeting calls the owner. It can change later in settings.
 public struct NameSetupView: View {
-    public static let suggestions = ["sir", "지후"]
+    public static let suggestions = ["sir", "friend"]
 
     @ObservedObject private var settings: DayBookendsSettings
     @State private var name = ""
