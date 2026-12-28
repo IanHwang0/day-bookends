@@ -54,7 +54,8 @@ struct GreetingCPUTests {
         await pause(3)
         writing.report("\(name) writing")
         await pause(2)
-        #expect(window.occlusionState.contains(.visible))
+        // Not `occlusionState`: it never says visible here, even with the window in front.
+        #expect(window.isVisible)
         let holding = Usage()
         await pause(12)
         holding.report("\(name) holding")
