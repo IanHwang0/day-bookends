@@ -56,4 +56,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           grep -q "CFBundleShortVersionString ${GITHUB_REF_NAME#v}\$" NotchApp/scripts/bundle.sh
-          gh release create "$GITHUB_REF_NAME" DayBookends.zip morning.png night.png --title "Day Bookends ${GITHUB_REF_NAME#v} (베타)" --notes-file .github/release-notes.md
+          # The release may already exist: publishing one on GitHub is what makes the tag.
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --title "Day Bookends ${GITHUB_REF_NAME#v} (베타)" --notes-file .github/release-notes.md
+          gh release upload "$GITHUB_REF_NAME" DayBookends.zip morning.png night.png --clobber
