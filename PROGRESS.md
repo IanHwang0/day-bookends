@@ -8,7 +8,8 @@
 - **Checked for real:** the redesign build runs from `NotchApp/dist` since 2026-12-27 (one short look: notch window at x 751, 209 x 41 pt, 0% CPU, no crash report). The owner name was saved as "Jihu" seconds after launch, so the first-run window works. The greeting itself was recorded in a test window with the real plan and pet: letters in order, about 60 updates a second. That screen uses most of one processor core while it is up, with or without the wave glow. Untried in the real app: ani-plan opening at launch (it was already running), hovering and clicking.
 - **In progress:** nothing half-edited. The running app in `NotchApp/dist` is older than the last wave fix (smooth glow, back wave lowered so the name stays readable): rebuild with `NotchApp/scripts/bundle.sh` after asking the owner.
 - **Next:** owner's feedback on the morning screen, then README checklist items 3-14 (voice, sleep). Codenotch has been quit.
-- **Rules:** local commits only. Ask before pushing or adding third-party code.
+- **Setup (2026-12-28):** `SPEC.md`, `CLAUDE.md`, `scripts/check.sh` and `.claude/` added. Start from "Next session" in `SPEC.md`.
+- **Rules:** private GitHub repository `IanHwang0/day-bookends`. Ask before each push and before adding third-party code.
 
 ## Notch frame in short
 - `NotchCore`: `NotchLayout` (geometry, pill without a notch), `HoverMachine` (0.15 s peek, 0.4 s open, 0.6 s close; no timers while idle).

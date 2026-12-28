@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          { "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && awk '/^## /{n++} n==2{exit} {print}' PROGRESS.md && cat .claude/skill-map.md" }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          { "type": "command", "command": "echo 'Keep the current status, the next steps, open decisions and the last check result. Drop old logs and file dumps.'" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/on-stop.sh\"", "timeout": 180 }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": ["Read(./.env)", "Read(./.env.*)", "Read(./**/*.pem)", "Read(./**/*.key)", "Read(./**/*.p12)", "Bash(git push --force*)", "Bash(git push -f*)", "Bash(git reset --hard*)"]
+  }
+}
