@@ -6,6 +6,8 @@
 
 **[최신 버전 내려받기](https://github.com/IanHwang0/day-bookends/releases/latest)** · macOS 14 이상 · 베타
 
+<p align="center"><img src="https://github.com/IanHwang0/day-bookends/releases/latest/download/morning.png" width="640" alt="good morning이 손글씨로 써진 아침 화면과 오늘 할 일 목록"></p>
+
 ## 하는 일
 
 - **아침:** 하루 첫 잠금 해제 때 차임이 울리고 "good morning"이 손글씨처럼 써져요. 정해 둔 앱도 열어 줘요.

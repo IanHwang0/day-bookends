@@ -50,10 +50,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: app
+          merge-multiple: true
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           grep -q "CFBundleShortVersionString ${GITHUB_REF_NAME#v}\$" NotchApp/scripts/bundle.sh
-          gh release create "$GITHUB_REF_NAME" DayBookends.zip --title "Day Bookends ${GITHUB_REF_NAME#v} (베타)" --notes-file .github/release-notes.md
+          gh release create "$GITHUB_REF_NAME" DayBookends.zip morning.png night.png --title "Day Bookends ${GITHUB_REF_NAME#v} (베타)" --notes-file .github/release-notes.md
