@@ -71,7 +71,12 @@ enum SkyPictures {
     private static var kept: (style: BookendStyle, images: [CGImage])?
 
     static func picture(style: BookendStyle, at t: Double) -> CGImage? {
-        ImageRenderer(content: SkyView(style: style, t: t).frame(width: 360, height: 225)).cgImage
+        let renderer = ImageRenderer(content: SkyView(style: style, t: t).frame(width: 360, height: 225))
+        renderer.isOpaque = true
+        // Floating point. Eight bits come with dithering, which turns into blotches
+        // when the picture is stretched; `GrainView` adds it back at full size.
+        renderer.colorMode = .extendedLinear
+        return renderer.cgImage
     }
 
     /// The last one repeats the first, so the loop has no seam. Empty if any failed.
@@ -108,6 +113,7 @@ final class DriftingLayersView: NSView {
     private var isStill: Bool
     private let start = Date().timeIntervalSinceReferenceDate
     private let sky = PictureView()
+    private let grain = GrainView()
     private var folds: [NSView] = []
 
     init(style: BookendStyle, isStill: Bool) {
@@ -116,6 +122,7 @@ final class DriftingLayersView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         addSubview(sky)
+        addSubview(grain)
         fill()
     }
 
@@ -150,6 +157,7 @@ final class DriftingLayersView: NSView {
     override func layout() {
         super.layout()
         sky.frame = bounds
+        grain.frame = bounds
         for (index, fold) in folds.enumerated() {
             let offset = AnimatedBackground.foldOffset(index, at: start)
             fold.frame = bounds.insetBy(dx: -FoldGlow.margin, dy: -FoldGlow.margin)
@@ -225,6 +233,63 @@ private final class PictureView: NSView {
     override func updateLayer() {
         layer?.contentsGravity = .resize
         layer?.contents = picture
+    }
+}
+
+/// Noise of one or two colour steps, one screen pixel fine. It hides the steps in the sky's
+/// slow fades, most of all at night. One small picture, laid out as tiles.
+final class GrainView: NSView {
+    /// In pixels.
+    static let tileSize = 256
+    static let tile: CGImage? = {
+        var generator = SystemRandomNumberGenerator()
+        var pixels = [UInt8]()
+        pixels.reserveCapacity(tileSize * tileSize * 4)
+        for _ in 0..<(tileSize * tileSize) {
+            // Black or white at 2/255 opacity: moves the colour by a step at most.
+            let value = UInt8.random(in: 0...2, using: &generator)
+            pixels += [value, value, value, 2]
+        }
+        guard let provider = CGDataProvider(data: Data(pixels) as CFData),
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        return CGImage(
+            width: tileSize, height: tileSize, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: tileSize * 4,
+            space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    }()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        layer = CALayer()
+        wantsLayer = true
+        layer?.masksToBounds = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func layout() {
+        super.layout()
+        lay()
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        lay()
+    }
+
+    private func lay() {
+        guard let layer, let tile = Self.tile else { return }
+        let scale = window?.backingScaleFactor ?? 2
+        let side = CGFloat(Self.tileSize) / scale
+        let columns = Int((bounds.width / side).rounded(.up)), rows = Int((bounds.height / side).rounded(.up))
+        layer.sublayers = (0..<(columns * rows)).map { index in
+            let piece = CALayer()
+            piece.contents = tile
+            piece.magnificationFilter = .nearest
+            piece.frame = CGRect(x: CGFloat(index % columns) * side, y: CGFloat(index / columns) * side, width: side, height: side)
+            return piece
+        }
     }
 }
 

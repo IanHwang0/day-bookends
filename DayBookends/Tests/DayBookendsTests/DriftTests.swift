@@ -27,6 +27,8 @@ struct DriftTests {
             let pictures = SkyPictures.round(style: style)
             #expect(pictures.count == SkyPictures.count + 1)
             #expect(pictures.first === pictures.last)
+            // Eight bits would be dithered, and the dither shows once stretched.
+            #expect(pictures.allSatisfy { $0.bitsPerComponent == 16 })
         }
         if #available(macOS 15.0, *) {
             for (a, b) in zip(AnimatedBackground.meshPoints(at: 0), AnimatedBackground.meshPoints(at: AnimatedBackground.skyPeriod)) {
