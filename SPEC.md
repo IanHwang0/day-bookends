@@ -23,7 +23,7 @@ Sold as a Mac app. Price, store and launch date are not decided. Selling needs a
 | 2 | Notch app around it: hover, menu, settings, first run | - | Done |
 | 3 | Morning redesign: owner's feedback | owner decides | Next |
 | 4 | Real-Mac checklist: voice, sleep, VoiceOver | owner decides | Not started |
-| 5 | Final name, signing, notarization, price | owner decides | Not started |
+| 5 | Final name, signing, notarization, price | owner decides | Release script ready, accounts not started |
 
 ## Next session: Milestone 3
 1. Ask the owner whether to rebuild and open the app; the running one is older than the last wave fix.

@@ -5,6 +5,7 @@ macOS notch app: full-screen good morning and good night, bedtime reminder. Goal
 - Check before saying done: `bash scripts/check.sh` (both test suites and a secret scan)
 - One package: `DayBookends/scripts/test.sh` or `NotchApp/scripts/test.sh`; add `--filter <name>` for one test
 - Build the app: `NotchApp/scripts/bundle.sh` (replaces `NotchApp/dist/JihuNotch.app`; the owner may be running it, so ask first)
+- Release for sale: `NotchApp/scripts/release.sh --check` needs no Apple account and leaves the running app alone; the real one is in `NotchApp/RELEASE.md`
 
 ## Conventions
 - No Xcode here, only the Command Line Tools. Plain `swift test` fails to find Swift Testing: use the scripts.
