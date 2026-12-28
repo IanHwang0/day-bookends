@@ -1,35 +1,27 @@
+import AppKit
 import SwiftUI
 
 /// A drifting sky with large folds of light in front of it. The folds move by
 /// different amounts, near ones more than far ones, which gives the depth.
-/// MeshGradient on macOS 15+, a moving linear gradient on macOS 14. Stops
-/// animating when Reduce Motion is on.
+/// MeshGradient on macOS 15+, a moving linear gradient on macOS 14. Stands
+/// still when Reduce Motion is on.
+///
+/// Everything is drawn once and then moved by Core Animation, so this app does no
+/// work from frame to frame. A TimelineView here redraws the whole screen's views.
 struct AnimatedBackground: View {
     let style: BookendStyle
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            ZStack {
-                if #available(macOS 15.0, *) {
-                    MeshGradient(width: 3, height: 3, points: Self.meshPoints(at: t), colors: style.meshColors)
-                } else {
-                    LinearGradient(
-                        colors: style.fallbackColors,
-                        startPoint: UnitPoint(x: 0.5 + 0.35 * cos(t / 6), y: 0),
-                        endPoint: UnitPoint(x: 0.5 - 0.35 * cos(t / 6), y: 1))
-                }
-                ForEach(LightFold.crests.indices, id: \.self) { index in
-                    // Only the offset changes from frame to frame; the drawing of
-                    // each fold is kept by the window server.
-                    LightFoldView(index: index, style: style)
-                        .equatable()
-                        .offset(Self.foldOffset(index, at: t))
-                }
-            }
-        }
-        .ignoresSafeArea()
+        DriftingLayers(style: style, isStill: reduceMotion)
+            .accessibilityHidden(true)
+            .ignoresSafeArea()
+    }
+
+    /// Seconds until the sky repeats: every mesh point drifts at the same pace.
+    static var skyPeriod: Double {
+        if #available(macOS 15.0, *) { return 2 * .pi / 0.33 }
+        return 2 * .pi * 6
     }
 
     static func meshPoints(at t: Double) -> [SIMD2<Float>] {
@@ -43,11 +35,270 @@ struct AnimatedBackground: View {
         ]
     }
 
+    /// Seconds until a fold is back where it was, across and down.
+    static let foldPeriods = (across: 2 * Double.pi / 0.30, down: 2 * Double.pi / 0.23)
+
     /// Near folds (higher index) travel further.
     static func foldOffset(_ index: Int, at t: Double) -> CGSize {
         let reach = 10.0 + 9.0 * Double(index)
         let phase = Double(index) * 1.7
         return CGSize(width: reach * sin(t * 0.30 + phase), height: reach * 0.55 * cos(t * 0.23 + phase))
+    }
+}
+
+/// The sky at one moment.
+private struct SkyView: View {
+    let style: BookendStyle
+    let t: Double
+
+    var body: some View {
+        if #available(macOS 15.0, *) {
+            MeshGradient(width: 3, height: 3, points: AnimatedBackground.meshPoints(at: t), colors: style.meshColors)
+        } else {
+            LinearGradient(
+                colors: style.fallbackColors,
+                startPoint: UnitPoint(x: 0.5 + 0.35 * cos(t / 6), y: 0),
+                endPoint: UnitPoint(x: 0.5 - 0.35 * cos(t / 6), y: 1))
+        }
+    }
+}
+
+/// Small pictures of one round of the sky. It is so soft that stretching them over
+/// the screen, and fading from each to the next, looks the same as drawing every frame.
+@MainActor
+enum SkyPictures {
+    static let count = 32
+    private static var kept: (style: BookendStyle, images: [CGImage])?
+
+    static func picture(style: BookendStyle, at t: Double) -> CGImage? {
+        let width = 360, height = 225
+        // Drawn into our own floating point picture: `ImageRenderer.cgImage` adds noise at any
+        // depth, which turns into blotches when stretched. `GrainView` adds it at full size.
+        guard let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB),
+              let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 16, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue
+                    | CGBitmapInfo.byteOrder16Little.rawValue)
+        else { return nil }
+        let renderer = ImageRenderer(content: SkyView(style: style, t: t)
+            .frame(width: CGFloat(width), height: CGFloat(height)))
+        renderer.isOpaque = true
+        renderer.colorMode = .extendedLinear
+        renderer.render { _, draw in draw(context) }
+        return context.makeImage()
+    }
+
+    /// The last one repeats the first, so the loop has no seam. Empty if any failed.
+    static func round(style: BookendStyle) -> [CGImage] {
+        if let kept, kept.style == style { return kept.images }
+        var images = (0..<count).compactMap {
+            picture(style: style, at: AnimatedBackground.skyPeriod * Double($0) / Double(count))
+        }
+        guard images.count == count else { return [] }
+        images.append(images[0])
+        kept = (style, images)
+        return images
+    }
+}
+
+private struct DriftingLayers: NSViewRepresentable {
+    let style: BookendStyle
+    let isStill: Bool
+
+    func makeNSView(context: Context) -> DriftingLayersView {
+        DriftingLayersView(style: style, isStill: isStill)
+    }
+
+    func updateNSView(_ view: DriftingLayersView, context: Context) {
+        view.show(style: style, isStill: isStill)
+    }
+}
+
+/// The sky and the folds as separate layers. Their resting place is where the drift
+/// stood when they appeared; the animations carry them on from there.
+@MainActor
+final class DriftingLayersView: NSView {
+    private var style: BookendStyle
+    private var isStill: Bool
+    private let start = Date().timeIntervalSinceReferenceDate
+    private let sky = PictureView()
+    private let grain = GrainView()
+    private var folds: [NSView] = []
+
+    init(style: BookendStyle, isStill: Bool) {
+        self.style = style
+        self.isStill = isStill
+        super.init(frame: .zero)
+        wantsLayer = true
+        addSubview(sky)
+        addSubview(grain)
+        fill()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override var isFlipped: Bool { true }
+
+    func show(style: BookendStyle, isStill: Bool) {
+        guard style != self.style || isStill != self.isStill else { return }
+        self.style = style
+        self.isStill = isStill
+        fill()
+        needsLayout = true
+        animate()
+    }
+
+    private func fill() {
+        sky.picture = SkyPictures.picture(style: style, at: start)
+        folds.forEach { $0.removeFromSuperview() }
+        folds = LightFold.crests.indices.map { index in
+            // Wider than the screen, so the drift never shows the view's end.
+            let fold = NSHostingView(rootView: LightFoldView(index: index, style: style)
+                .padding(FoldGlow.margin).ignoresSafeArea())
+            fold.sizingOptions = []
+            fold.wantsLayer = true
+            addSubview(fold)
+            return fold
+        }
+    }
+
+    override func layout() {
+        super.layout()
+        sky.frame = bounds
+        grain.frame = bounds
+        for (index, fold) in folds.enumerated() {
+            let offset = AnimatedBackground.foldOffset(index, at: start)
+            fold.frame = bounds.insetBy(dx: -FoldGlow.margin, dy: -FoldGlow.margin)
+                .offsetBy(dx: offset.width, dy: offset.height)
+        }
+    }
+
+    /// Core Animation drops animations when a layer leaves its window.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil { animate() }
+    }
+
+    private func animate() {
+        sky.layer?.removeAnimation(forKey: "drift")
+        for fold in folds {
+            fold.layer?.removeAnimation(forKey: "across")
+            fold.layer?.removeAnimation(forKey: "down")
+        }
+        guard !isStill else { return }
+        let pictures = SkyPictures.round(style: style)
+        if !pictures.isEmpty {
+            sky.layer?.add(loop("contents", pictures, period: AnimatedBackground.skyPeriod), forKey: "drift")
+        }
+        for (index, fold) in folds.enumerated() {
+            guard let layer = fold.layer else { continue }
+            let periods = AnimatedBackground.foldPeriods
+            // Layers count upwards unless their parent is flipped.
+            let down: CGFloat = layer.superlayer?.contentsAreFlipped() == false ? -1 : 1
+            let across = Self.travel(period: periods.across, from: start) { AnimatedBackground.foldOffset(index, at: $0).width }
+            let along = Self.travel(period: periods.down, from: start) { AnimatedBackground.foldOffset(index, at: $0).height * down }
+            layer.add(loop("transform.translation.x", across, period: periods.across), forKey: "across")
+            layer.add(loop("transform.translation.y", along, period: periods.down), forKey: "down")
+        }
+    }
+
+    /// One round of a drift, as distances from where it stood at `start`. Enough steps
+    /// that the straight lines between them stay within a hundredth or so of a point.
+    static func travel(period: Double, from start: Double, _ place: (Double) -> CGFloat) -> [CGFloat] {
+        let steps = 120, home = place(start)
+        return (0...steps).map { place(period * Double($0) / Double(steps)) - home }
+    }
+
+    /// `values` begin at time zero of the drift, so the loop is entered part way.
+    private func loop(_ keyPath: String, _ values: [Any], period: Double) -> CAKeyframeAnimation {
+        let animation = CAKeyframeAnimation(keyPath: keyPath)
+        animation.values = values
+        animation.calculationMode = .linear
+        animation.duration = period
+        animation.timeOffset = start.truncatingRemainder(dividingBy: period)
+        animation.repeatCount = .infinity
+        animation.isRemovedOnCompletion = false
+        animation.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        return animation
+    }
+}
+
+/// A picture stretched over the whole view.
+private final class PictureView: NSView {
+    var picture: CGImage? { didSet { needsDisplay = true } }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        layer?.contentsGravity = .resize
+        layer?.contents = picture
+    }
+}
+
+/// Noise of one or two colour steps, one screen pixel fine. It hides the steps in the sky's
+/// slow fades, most of all at night. One small picture, laid out as tiles.
+final class GrainView: NSView {
+    /// In pixels.
+    static let tileSize = 256
+    static let tile: CGImage? = {
+        var generator = SystemRandomNumberGenerator()
+        var pixels = [UInt8]()
+        pixels.reserveCapacity(tileSize * tileSize * 4)
+        for _ in 0..<(tileSize * tileSize) {
+            // Black or white at 2/255 opacity: moves the colour by a step at most.
+            let value = UInt8.random(in: 0...2, using: &generator)
+            pixels += [value, value, value, 2]
+        }
+        guard let provider = CGDataProvider(data: Data(pixels) as CFData),
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        return CGImage(
+            width: tileSize, height: tileSize, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: tileSize * 4,
+            space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    }()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        layer = CALayer()
+        wantsLayer = true
+        layer?.masksToBounds = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func layout() {
+        super.layout()
+        lay()
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        lay()
+    }
+
+    private func lay() {
+        guard let layer, let tile = Self.tile else { return }
+        let scale = window?.backingScaleFactor ?? 2
+        let side = CGFloat(Self.tileSize) / scale
+        let columns = Int((bounds.width / side).rounded(.up)), rows = Int((bounds.height / side).rounded(.up))
+        layer.sublayers = (0..<(columns * rows)).map { index in
+            let piece = CALayer()
+            piece.contents = tile
+            piece.magnificationFilter = .nearest
+            piece.frame = CGRect(x: CGFloat(index % columns) * side, y: CGFloat(index / columns) * side, width: side, height: side)
+            return piece
+        }
     }
 }
 
@@ -88,13 +339,9 @@ struct LightFold: Shape {
 }
 
 /// A fold with a lit edge, falling into shade, and a soft shadow on what is behind it.
-private struct LightFoldView: View, Equatable {
+private struct LightFoldView: View {
     let index: Int
     let style: BookendStyle
-
-    nonisolated static func == (a: LightFoldView, b: LightFoldView) -> Bool {
-        a.index == b.index && a.style == b.style
-    }
 
     var body: some View {
         let crest = LightFold.crests[index]
@@ -106,7 +353,7 @@ private struct LightFoldView: View, Equatable {
                 endPoint: UnitPoint(x: index.isMultiple(of: 2) ? 0.25 : 0.80, y: 1.05)))
             .overlay {
                 // A broad glow just inside the edge makes it look rounded. It is drawn into
-                // an image once per screen size, so moving the fold costs nothing extra.
+                // an image once per screen size.
                 GeometryReader { proxy in
                     if let glow = FoldGlow.image(crest: crest, size: proxy.size, strength: light * 0.05) {
                         Image(decorative: glow, scale: FoldGlow.scale)
