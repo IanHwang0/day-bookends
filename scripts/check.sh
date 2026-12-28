@@ -8,7 +8,7 @@ fail() { echo "FAIL: $1"; bad=1; }
 pattern='(sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY)'
 hits=$(git grep -lIE --untracked -e "$pattern" -- . ':!scripts/check.sh')
 [ -z "$hits" ] || fail "possible secret in: $hits"
-envs=$(git ls-files --cached --others --exclude-standard | grep -E '(^|/)\.env|\.(pem|key|p12)$')
+envs=$(git ls-files --cached --others --exclude-standard | grep -E '(^|/)\.env|\.(pem|key|p12|p8)$')
 [ -z "$envs" ] || fail "secret file not ignored: $envs"
 
 logs=$(mktemp -d) || exit 1

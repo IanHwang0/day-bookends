@@ -8,4 +8,5 @@ DerivedData/
 *.pem
 *.key
 *.p12
+*.p8
 dist/
