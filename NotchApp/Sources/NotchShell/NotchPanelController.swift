@@ -88,7 +88,7 @@ final class NotchPanelController: NSObject, NSMenuDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenNone, .stationary, .ignoresCycle]
 
         host = NotchHostingView(rootView: NotchView(model: model, cards: cards, onClick: { [weak self] in
-            self?.update { $0.click(at: $1) }
+            self?.click()
         }))
         host.sizingOptions = []
         host.onPointer = { [weak self] inside in self?.pointer(inside: inside) }
@@ -127,6 +127,12 @@ final class NotchPanelController: NSObject, NSMenuDelegate {
         }
         guard isShown, (new == .hide) != (old == .hide) else { return }
         if new == .hide { panel.orderOut(nil) } else { panel.orderFrontRegardless() }
+    }
+
+    func click() {
+        update { $0.click(at: $1) }
+        // An open notch may be about to close on a wrong "pointer left": the click shows where it is.
+        recheckPointer()
     }
 
     func pointer(inside: Bool) { update { $0.pointer(inside: inside, at: $1) } }

@@ -21,8 +21,28 @@ struct AniPlanLink {
 
     var folder = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/StreakWidget")
-    var app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID)
+    var app = Self.installedCopy()
     var defaults = UserDefaults(suiteName: Self.bundleID)
+
+    /// Opens the planner in the background, unless a copy of it is already running.
+    @MainActor static func openPlanner() {
+        let isRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
+        guard let path = PlannerCopy.toOpen(from: copies(), isRunning: isRunning) else { return }
+        AppLauncher.openMorningApps([path])
+    }
+
+    private static func installedCopy() -> URL? {
+        PlannerCopy.best(of: copies()).map { URL(fileURLWithPath: $0) }
+    }
+
+    /// Every copy macOS knows about, its own first choice first.
+    private static func copies() -> [PlannerCopy] {
+        NSWorkspace.shared.urlsForApplications(withBundleIdentifier: bundleID).map { url in
+            // Read from the file: Bundle keeps an old version in memory after an update.
+            let info = NSDictionary(contentsOf: url.appendingPathComponent("Contents/Info.plist"))
+            return PlannerCopy(path: url.path, version: info?["CFBundleShortVersionString"] as? String ?? "")
+        }
+    }
 
     private struct Config: Decodable {
         var goalsPath: String

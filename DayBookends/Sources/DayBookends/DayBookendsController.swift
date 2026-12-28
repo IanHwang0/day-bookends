@@ -63,7 +63,7 @@ public final class DayBookendsController: ObservableObject {
         self.init(settings: settings, store: store, presenter: OverlayPresenter(),
                   listener: NightListener(), power: PowerController(),
                   companion: { AniPlanLink().companion(at: $0) },
-                  openAniPlan: { AppLauncher.openMorningApps([AniPlanLink().app?.path].compactMap { $0 }) })
+                  openAniPlan: { AniPlanLink.openPlanner() })
     }
 
     init(settings: DayBookendsSettings, store: GreetingStore, presenter: OverlayPresenting,
