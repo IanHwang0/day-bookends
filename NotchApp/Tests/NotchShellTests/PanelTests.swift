@@ -128,6 +128,69 @@ let external = ScreenShape(frame: CGRect(x: 1710, y: 0, width: 1920, height: 108
         #expect(panel.model.stage == .collapsed)
     }
 
+    /// The path a real pointer takes: AppKit's tracking area, the hosting view, the machine.
+    @Test func mouseEventsReachTheNotch() throws {
+        let world = World(), panel = make(world)
+        let host = try #require(panel.panel.contentView as? NotchHostingView)
+        let area = try #require(host.trackingAreas.first { $0.owner === host && $0.rect == host.hotRect })
+        // The app is never active and the panel never key, so anything less than "always" is silent.
+        #expect(area.options.contains([.mouseEnteredAndExited, .mouseMoved, .activeAlways]))
+        #expect(host.hotRect == host.bounds)
+        func move(to point: CGPoint) throws {
+            world.pointer = point
+            let place = CGPoint(x: point.x - panel.panel.frame.minX, y: point.y - panel.panel.frame.minY)
+            host.mouseMoved(with: try #require(NSEvent.mouseEvent(
+                with: .mouseMoved, location: place, modifierFlags: [], timestamp: 0,
+                windowNumber: panel.panel.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)))
+        }
+        try move(to: CGPoint(x: 855, y: 1100))
+        #expect(panel.machine.nextDeadline == 0.15)
+        world.now = 0.5
+        try move(to: CGPoint(x: 856, y: 1100))
+        #expect(panel.model.stage == .expanded)
+        // The area grows with the shape, so the card itself counts as inside.
+        #expect(host.hotRect.size == panel.model.layout.size(for: .expanded))
+        try move(to: CGPoint(x: 855, y: 1000))
+        world.now = 5
+        try move(to: CGPoint(x: 856, y: 1000))
+        #expect(panel.model.stage == .expanded)
+    }
+
+    @Test func aClickOpensAtOnceAndTheFirstOneCounts() throws {
+        let world = World(), panel = make(world)
+        let host = try #require(panel.panel.contentView as? NotchHostingView)
+        #expect(host.acceptsFirstMouse(for: nil))
+        world.pointer = CGPoint(x: 855, y: 1100)
+        host.rootView.onClick()
+        #expect(panel.model.stage == .expanded)
+        world.now = 5
+        panel.setTiming(HoverTiming())
+        #expect(panel.model.stage == .expanded)
+    }
+
+    /// AppKit can report the pointer gone while it is still there, for example around a resize.
+    @Test func aClickStopsAWrongClose() {
+        let world = World(), panel = make(world)
+        world.pointer = CGPoint(x: 855, y: 1100)
+        panel.click()
+        panel.pointer(inside: false)
+        #expect(panel.machine.nextDeadline == 0.6)
+        world.now = 0.3
+        panel.click()
+        #expect(panel.machine.nextDeadline == nil)
+        #expect(panel.model.stage == .expanded)
+    }
+
+    /// VoiceOver presses without moving the pointer there.
+    @Test func aClickFromElsewhereStillCloses() {
+        let world = World(), panel = make(world)
+        panel.click()
+        #expect(panel.model.stage == .expanded)
+        world.now = 0.7
+        panel.setTiming(HoverTiming())
+        #expect(panel.model.stage == .collapsed)
+    }
+
     @Test func neverTakesFocus() {
         let panel = make(World()).panel
         #expect(!panel.canBecomeKey)

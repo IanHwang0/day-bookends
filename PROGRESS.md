@@ -1,7 +1,7 @@
 # JihuNotch progress
 
 ## Current status (2026-12-27)
-- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 188 tests). `NotchApp/`: the notch frame, hover rules, right-click menu, settings, several displays, moon button, first-run name window (35 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
+- **Done:** `DayBookends/` (good morning, good night, bedtime reminder; 192 tests). `NotchApp/`: the notch frame, hover rules, right-click menu, settings, several displays, moon button, first-run name window (39 tests). Both have `scripts/test.sh` and `scripts/bundle.sh`; apps land in `dist/`.
 - **Good morning redesign (code done):** original handwriting (`PenScript`, a-z only; other names such as 지후 go in the plain line below), layered 3D waves, stays 20 s (hard limit 28 s, any key closes), today's plan and pet from ani-plan.
 - **ani-plan link:** its source is `~/Dev/streak-widget`; we only read its files (`AniPlanLink`, `DayPlan`). Launching JihuNotch also opens ani-plan (can be turned off in settings).
 - **Placeholders:** app name is one line in `NotchApp/Sources/NotchShell/AppIdentity.swift`; what it calls the owner is chosen at first run and changed in settings.
@@ -58,3 +58,4 @@
 - 2026-12-27: Round 37: "launch at login" can be turned off while macOS still waits for approval (before, the switch did nothing and the request stayed). The approval note also updates when the app becomes active again. Tested with a fake login item; the real Login Items were not touched. Not bundled yet: the owner was running the Round 36 build from `dist/`.
 - 2026-12-27: Round 38: good morning redesign: handwriting and 3D background, 20 s hold, name setup (sir / 지후 / other), ani-plan's plan and pet on screen, ani-plan opens with the app, app name in one place. Pictures looked at (sample plan items, real dog sprite); not run live.
 - 2026-12-27: Wave glow is one smooth picture per wave instead of 24 strokes that showed as rings; a test fails if the rings come back.
+- 2026-12-28: Round 39: launch opens only the installed ani-plan (then the newest copy, never one in the Trash) and nothing while any copy runs. Before, running copies were matched by path, and an old build would have made ani-plan quit the installed one (this Mac has three copies; macOS currently lists the installed one first, so it had not happened). A click on the open notch cancels a wrongly reported "pointer left" (reproduced first). New tests send mouse-moved events through the notch's own view. Real hover, click and launch not seen yet.
