@@ -9,7 +9,7 @@
 - **In progress:** nothing half-edited. The running app in `NotchApp/dist` is older than the last wave fix (smooth glow, back wave lowered so the name stays readable): rebuild with `NotchApp/scripts/bundle.sh` after asking the owner.
 - **Next:** owner's feedback on the morning screen, then README checklist items 3-14 (voice, sleep). Codenotch has been quit.
 - **Setup (2026-12-28):** `SPEC.md`, `CLAUDE.md`, `scripts/check.sh` and `.claude/` added. Start from "Next session" in `SPEC.md`.
-- **Release packaging (2026-12-28):** `NotchApp/scripts/release.sh` makes a signed, notarized DMG; the owner's Apple and Paddle checklist is in `NotchApp/RELEASE.md`. On the owner's Mac `--check` passed (universal arm64 + x86_64, hardened runtime, entitlements, DMG 1.4 MB) and missing credentials stop it before building. The notarization steps ran only against stand-in tools: there is no Developer ID yet. Untested: the real signature, timestamp, notarization, stapling, Gatekeeper, and opening the app with the hardened runtime.
+- **Release packaging (2026-12-28):** `NotchApp/scripts/release.sh` makes a signed, notarized DMG; the owner's Apple and Paddle checklist is in `NotchApp/RELEASE.md`. On the owner's Mac `--check` passed (universal arm64 + x86_64, hardened runtime, entitlements, DMG 1.4 MB) and missing credentials stop it before building; the everyday `bundle.sh` still builds and `scripts/check.sh` passes. The notarization steps ran only against stand-in tools: there is no Developer ID yet. Untested: the real signature, timestamp, notarization, stapling, Gatekeeper, and opening the app with the hardened runtime.
 - **Rules:** private GitHub repository `IanHwang0/day-bookends`. Ask before each push and before adding third-party code.
 
 ## Notch frame in short
